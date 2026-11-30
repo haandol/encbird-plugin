@@ -1,9 +1,9 @@
 {
   "bun": ">=1.4.2",
   "builtWithBun": "1.4.2",
-  "contractsSha256": "c252ed38e7754dccf85fdd536c14b69b7a49339acf1c067280e76a8ccb5ab3d9",
-  "bundleSha256": "8f3114f4e8876d70b6875e27f1ed2e8cd111387ed01b1535b93132a57065656c",
-  "cliSha256": "147b01da7201a4c7972e6986e8989ca98bfc9d01aeb9b40dc97deb298556942e",
+  "contractsSha256": "2d3da9e6ebaf98bd3bffe712dfee6c8bba406a48235c1564f49fcf93a9c5c7c7",
+  "bundleSha256": "f7d58e9011cfab1502dda38fcd8f78e33fdbe2dead1fb65321fc473704a0a53b",
+  "cliSha256": "8238f3627d3829ba87aa6c90c49058f6262fd02d1f7b029c57600d604b400bc8",
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "ajv": "8.20.0",

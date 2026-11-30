@@ -9518,6 +9518,11 @@ var messages = {
   INVALID_IDEMPOTENCY_KEY: "The operation key was rejected as invalid. For a first attempt with confirmed input rejection, correct the key to the tool schema format once, then keep that key for the operation. If an earlier write may have been accepted, recover its exact original valid key or ask the EncBird operator to reconcile it; do not invent a replacement key to repeat that write or evade a conflict. Never replay a write automatically.",
   IDEMPOTENCY_KEY_CONFLICT: "This operation key was already used with different request data. Recover and compare the complete original payload, including approval, before an explicit retry with that same key. Do not change keys to bypass the conflict; if the original request cannot be recovered, ask the EncBird operator to reconcile it.",
   IDEMPOTENCY_RESULT_UNAVAILABLE: "The original operation has no reusable result. Check existing expressions with encbird_search_expressions or encbird_get_expression, then ask the EncBird operator to reconcile the original operation before another write. Do not use a new key to register or charge again.",
+  IDEMPOTENCY_CONFLICT: "This operation key was already used for a different brief pack request. Recover the complete original context and approval before an explicit retry with that same key. A genuinely new request needs its own learner confirmation, approval and new key; do not change keys to repeat or bypass a request that may already have been accepted.",
+  APPROVAL_CHANGED: "The approved brief pack funding no longer matches the current preview; nothing was charged or saved. Call encbird_preview_brief_pack again and ask the learner to approve the returned method and amount before requesting the same confirmed situation. Never switch funding automatically or infer approval.",
+  BRIEF_PACK_NOT_FOUND: "The brief pack was not found for this account. Use the briefPackId returned by encbird_request_brief_pack for the connected account. Do not request another brief pack or charge again to recover it; ask the learner whether it was deleted, or the EncBird operator if it should exist.",
+  BRIEF_PACK_QUEUE_UNAVAILABLE: "Brief pack generation is temporarily unavailable; nothing was charged or saved. Wait for the returned pause, then ask the learner before an explicit retry with the same situation, approval and operation key. Do not retry automatically or switch funding.",
+  BRIEF_PACK_DELIVERY_FAILED: "The brief pack request was saved without a charge, but generation has not started. Ask the learner before an explicit retry with the same situation, approval and operation key, which resumes the saved request. Never retry automatically, use a new key, or change funding.",
   LEARNING_CONFLICT: "The request conflicts with learning or source state; the code does not distinguish changed evidence from a retry conflict. Check encbird_get_memory_candidate_status if a batch ID is available, or encbird_list_suggested_expressions for a suggestion. Compare the original payload, source, IDs, and key before retrying it unchanged. Never change IDs or keys to bypass the conflict; ask the EncBird operator if it persists.",
   MCP_QUIZ_REVISION_CONFLICT: "The quiz question changed. Use encbird_list_review_quizzes to retrieve the current question and let the learner make a new attempt and choose a rating. Do not submit the old answer under a new revision or key to bypass the conflict.",
   MCP_QUIZ_CONCURRENT_CHANGE: concurrent,
@@ -9545,6 +9550,15 @@ var messages = {
   SERVICE_UNAVAILABLE: `EncBird is temporarily unavailable. Wait for service recovery before an explicit retry; ask the EncBird operator if it persists. ${uncertainOutcome}`,
   LEARNING_UNAVAILABLE: `The learning service could not complete the operation. Wait for service recovery before an explicit retry; ask the EncBird operator if it persists. ${uncertainOutcome}`
 };
+var toolMessages = {
+  encbird_request_brief_pack: {
+    IDEMPOTENCY_RESULT_UNAVAILABLE: "The brief pack originally requested with this operation key was deleted, and nothing was charged again. Do not retry this key. If the learner wants a new brief pack, confirm the situation again, preview the funding, obtain explicit approval and use a new operation key."
+  }
+};
+function toolError(name, error) {
+  const message = error instanceof SafeError ? toolMessages[name]?.[error.code] : undefined;
+  return message ? new SafeError(error.code, message, error.retryAfterSeconds) : error;
+}
 function classifiedError(status, code) {
   if (status === 401)
     return new SafeError("AUTH_REQUIRED", "EncBird rejected authorization for this request. Ask the EncBird operator to repair configuration or authorization before retrying; repeating connection setup or cleanup does not force a rejected unexpired token to refresh. After repair, use encbird_connect to resume retained setup or recovery, or encbird_disconnect to finish cleanup. Follow same-account reauthentication if requested. Preserve credential records and do not repeatedly retry, bypass sign-in, or claim cleanup is complete.");
@@ -10611,15 +10625,18 @@ function containsIdentifyingText(value) {
 
 // src/privacy.ts
 var unsafe = /[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}|https?:\/\/|\b(?:AKIA|ASIA)[A-Z0-9]{16}\b|\bsk-[a-z0-9_-]{12,}|-----BEGIN|\b(?:bearer|password|passwd|api[_ -]?key|secret[_ -]?key|access[_ -]?token)\s*[:= ]\s*\S+|\b\d{6}-[1-4]\d{6}\b|\b(?:ssn|social security|passport number|credit card|medical diagnosis)\b|\uC8FC\uBBFC\uB4F1\uB85D|\uC5EC\uAD8C\uBC88\uD638|\uC2E0\uC6A9\uCE74\uB4DC\uBC88\uD638|\uBE44\uBC00\uBC88\uD638/i;
-var externalTools = new Set(["encbird_submit_memory_candidates"]);
+var externalTools = {
+  encbird_submit_memory_candidates: "Learning evidence contains private identifiers, sensitive content, or disallowed control characters. Remove that content and retain only relevant consented evidence before submitting; never disguise it to bypass this filter. This call sent no request.",
+  encbird_request_brief_pack: "The brief pack situation contains private identifiers, sensitive content, or disallowed control characters. Generalize or remove that content and send only the situation the learner confirmed; never disguise it to bypass this filter. This call sent no request."
+};
 function filterExternalInput(name, input, secrets) {
   const visit = (value) => {
     if (typeof value === "string") {
       if (secrets.contains(value) || /eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(value)) {
         throw new SafeError("PRIVACY_FILTERED", "Input contains known authentication secrets or a token-shaped value. Remove credential content before submitting; never copy tokens into tool input or disguise them to bypass this filter. This call sent no request.");
       }
-      if (externalTools.has(name) && (unsafe.test(value) || containsIdentifyingText(value) || /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/.test(value))) {
-        throw new SafeError("PRIVACY_FILTERED", "Learning evidence contains private identifiers, sensitive content, or disallowed control characters. Remove that content and retain only relevant consented evidence before submitting; never disguise it to bypass this filter. This call sent no request.");
+      if (Object.hasOwn(externalTools, name) && (unsafe.test(value) || containsIdentifyingText(value) || /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x9F]/.test(value))) {
+        throw new SafeError("PRIVACY_FILTERED", externalTools[name]);
       }
     } else if (Array.isArray(value))
       value.forEach(visit);
@@ -21513,8 +21530,8 @@ var import__2020 = __toESM(require__2020(), 1);
 var tools_default = {
   apiVersion: "1",
   status: "backend-aligned",
-  contractVersion: "3.2.0",
-  openapiSha256: "5e819360a45765c08596207e728d48fcbc4749a6288638c5b0cbb482d212fba2",
+  contractVersion: "3.3.0",
+  openapiSha256: "54245c330f3bd0cf6231718291cf9278760a2dfddb11bd9b9cb224d719fbd243",
   tools: [
     {
       name: "encbird_get_context",
@@ -22861,6 +22878,803 @@ var tools_default = {
         ],
         additionalProperties: false
       }
+    },
+    {
+      name: "encbird_preview_brief_pack",
+      description: "Read the funding a new brief pack request must use now (brief pack free pass or 3 credits) without charging anything; show it to the learner and get approval before requesting.",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        required: [],
+        additionalProperties: false
+      },
+      outputSchema: {
+        type: "object",
+        properties: {
+          data: {
+            type: "object",
+            properties: {
+              approval: {
+                type: "object",
+                properties: {
+                  method: {
+                    type: "string",
+                    enum: [
+                      "free_trial",
+                      "credits"
+                    ]
+                  },
+                  creditAmount: {
+                    type: "integer",
+                    minimum: 0
+                  }
+                },
+                required: [
+                  "method",
+                  "creditAmount"
+                ],
+                additionalProperties: false
+              },
+              freeRemaining: {
+                type: "integer",
+                minimum: 0
+              },
+              sufficient: {
+                type: "boolean",
+                description: "False when credits are required and the balance is below the price; ask the learner to top up in EncBird before requesting."
+              }
+            },
+            required: [
+              "approval",
+              "freeRemaining",
+              "sufficient"
+            ],
+            additionalProperties: false
+          }
+        },
+        required: [
+          "data"
+        ],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "encbird_request_brief_pack",
+      description: "Request one EncBird brief pack for the situation the learner confirmed, with the approved funding and a stable operation key. Returns at once with its id, status and EncBird link; generation and the single charge happen later. Send only the situation, never brief content.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          context: {
+            type: "object",
+            properties: {
+              scene: {
+                type: "string",
+                maxLength: 2000,
+                minLength: 1,
+                description: "Which meeting or situation this is. Required."
+              },
+              counterpart: {
+                type: "string",
+                maxLength: 2000,
+                minLength: 1,
+                description: "Who the learner will speak with. Required."
+              },
+              goal: {
+                type: "string",
+                maxLength: 2000,
+                minLength: 1,
+                description: "What the learner must achieve. Required."
+              },
+              counterpartConcerns: {
+                type: "string",
+                maxLength: 2000,
+                description: "The counterpart's interests or concerns."
+              },
+              myRole: {
+                type: "string",
+                maxLength: 2000,
+                description: "The learner's role; EncBird uses the profile job when omitted."
+              },
+              issues: {
+                type: "array",
+                items: {
+                  type: "string",
+                  maxLength: 2000
+                },
+                maxItems: 3,
+                description: "At most three issues to discuss."
+              },
+              when: {
+                type: "string",
+                maxLength: 2000,
+                description: "Date or time; a value without a zone is read as Korea Standard Time."
+              },
+              memo: {
+                type: "string",
+                maxLength: 2000,
+                description: "Other confirmed notes."
+              }
+            },
+            required: [
+              "scene",
+              "counterpart",
+              "goal"
+            ],
+            additionalProperties: false,
+            description: "Only the items the learner confirmed. All text together is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+          },
+          approval: {
+            type: "object",
+            properties: {
+              method: {
+                type: "string",
+                enum: [
+                  "free_trial",
+                  "credits"
+                ]
+              },
+              creditAmount: {
+                type: "integer",
+                minimum: 0,
+                maximum: 3
+              }
+            },
+            required: [
+              "method",
+              "creditAmount"
+            ],
+            additionalProperties: false,
+            oneOf: [
+              {
+                properties: {
+                  method: {
+                    const: "free_trial"
+                  },
+                  creditAmount: {
+                    const: 0
+                  }
+                },
+                required: [
+                  "method",
+                  "creditAmount"
+                ]
+              },
+              {
+                properties: {
+                  method: {
+                    const: "credits"
+                  },
+                  creditAmount: {
+                    const: 3
+                  }
+                },
+                required: [
+                  "method",
+                  "creditAmount"
+                ]
+              }
+            ],
+            description: "Exactly the approval returned by encbird_preview_brief_pack and confirmed by the learner: free_trial with 0 credits or credits with 3 credits. Never switch funding automatically."
+          },
+          operationKey: {
+            type: "string",
+            minLength: 1,
+            maxLength: 128,
+            pattern: "^[!-~]+(?![\\s\\S])",
+            description: "Stable key for this learner-approved request: 1-128 printable ASCII bytes 0x21-0x7e without whitespace. Retry only with the same key, context and approval; use a new key for a new request."
+          }
+        },
+        required: [
+          "context",
+          "approval",
+          "operationKey"
+        ],
+        additionalProperties: false
+      },
+      outputSchema: {
+        type: "object",
+        properties: {
+          data: {
+            type: "object",
+            properties: {
+              briefPackId: {
+                type: "string",
+                minLength: 1,
+                maxLength: 64,
+                pattern: "^[0-9A-Za-z]+$"
+              },
+              status: {
+                type: "string",
+                enum: [
+                  "QUEUED",
+                  "GENERATING",
+                  "READY",
+                  "FAILED"
+                ]
+              },
+              openUrl: {
+                type: "string",
+                description: "EncBird page that shows this brief pack and its progress."
+              },
+              approval: {
+                type: "object",
+                properties: {
+                  method: {
+                    type: "string",
+                    enum: [
+                      "free_trial",
+                      "credits"
+                    ]
+                  },
+                  creditAmount: {
+                    type: "integer",
+                    minimum: 0
+                  }
+                },
+                required: [
+                  "method",
+                  "creditAmount"
+                ],
+                additionalProperties: false
+              },
+              charged: {
+                type: "boolean",
+                description: "Whether this call charged. Always false: the approved method is used once when generation starts."
+              },
+              replayed: {
+                type: "boolean",
+                description: "True when the same key and request returned the original brief pack."
+              }
+            },
+            required: [
+              "briefPackId",
+              "status",
+              "openUrl",
+              "approval",
+              "charged",
+              "replayed"
+            ],
+            additionalProperties: false
+          }
+        },
+        required: [
+          "data"
+        ],
+        additionalProperties: false
+      }
+    },
+    {
+      name: "encbird_get_brief_pack",
+      description: "Read one of the learner's own brief packs: its status, EncBird link and, once READY, all sections including the practice situation for an agent rehearsal and watch-outs with only their feedback source labels. Reading never generates, charges or completes learning.",
+      inputSchema: {
+        type: "object",
+        properties: {
+          briefPackId: {
+            type: "string",
+            minLength: 1,
+            maxLength: 64,
+            pattern: "^[0-9A-Za-z]+$"
+          }
+        },
+        required: [
+          "briefPackId"
+        ],
+        additionalProperties: false
+      },
+      outputSchema: {
+        type: "object",
+        properties: {
+          data: {
+            type: "object",
+            properties: {
+              briefPackId: {
+                type: "string",
+                minLength: 1,
+                maxLength: 64,
+                pattern: "^[0-9A-Za-z]+$"
+              },
+              status: {
+                type: "string",
+                enum: [
+                  "QUEUED",
+                  "GENERATING",
+                  "READY",
+                  "FAILED"
+                ]
+              },
+              openUrl: {
+                type: "string",
+                description: "EncBird page that shows this brief pack and its progress."
+              },
+              context: {
+                type: "object",
+                properties: {
+                  scene: {
+                    type: "string",
+                    maxLength: 2000,
+                    minLength: 1,
+                    description: "Which meeting or situation this is. Required."
+                  },
+                  counterpart: {
+                    type: "string",
+                    maxLength: 2000,
+                    minLength: 1,
+                    description: "Who the learner will speak with. Required."
+                  },
+                  goal: {
+                    type: "string",
+                    maxLength: 2000,
+                    minLength: 1,
+                    description: "What the learner must achieve. Required."
+                  },
+                  counterpartConcerns: {
+                    type: "string",
+                    maxLength: 2000,
+                    description: "The counterpart's interests or concerns."
+                  },
+                  myRole: {
+                    type: "string",
+                    maxLength: 2000,
+                    description: "The learner's role; EncBird uses the profile job when omitted."
+                  },
+                  issues: {
+                    type: "array",
+                    items: {
+                      type: "string",
+                      maxLength: 2000
+                    },
+                    maxItems: 3,
+                    description: "At most three issues to discuss."
+                  },
+                  when: {
+                    type: "string",
+                    maxLength: 2000,
+                    description: "Date or time; a value without a zone is read as Korea Standard Time."
+                  },
+                  memo: {
+                    type: "string",
+                    maxLength: 2000,
+                    description: "Other confirmed notes."
+                  }
+                },
+                required: [
+                  "scene",
+                  "counterpart",
+                  "goal"
+                ],
+                additionalProperties: false,
+                description: "Only the items the learner confirmed. All text together is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+              },
+              whenKst: {
+                type: "string"
+              },
+              approval: {
+                type: "object",
+                properties: {
+                  method: {
+                    type: "string",
+                    enum: [
+                      "free_trial",
+                      "credits"
+                    ]
+                  },
+                  creditAmount: {
+                    type: "integer",
+                    minimum: 0
+                  }
+                },
+                required: [
+                  "method",
+                  "creditAmount"
+                ],
+                additionalProperties: false
+              },
+              chargeState: {
+                type: "string",
+                enum: [
+                  "NOT_CHARGED",
+                  "CHARGED",
+                  "RESTORED",
+                  "RESTORE_SKIPPED"
+                ]
+              },
+              failureCode: {
+                type: "string",
+                enum: [
+                  "FREE_PASS_UNAVAILABLE",
+                  "INSUFFICIENT_CREDITS",
+                  "ACCOUNT_INACTIVE",
+                  "GENERATION_FAILED"
+                ]
+              },
+              cefrLevel: {
+                type: "string"
+              },
+              createdAt: {
+                type: "string"
+              },
+              updatedAt: {
+                type: "string"
+              },
+              completedAt: {
+                type: "string"
+              },
+              failedAt: {
+                type: "string"
+              },
+              sections: {
+                type: "object",
+                properties: {
+                  situationSummary: {
+                    type: "object",
+                    properties: {
+                      myRole: {
+                        type: "string"
+                      },
+                      counterpart: {
+                        type: "string"
+                      },
+                      counterpartConcerns: {
+                        type: "array",
+                        items: {
+                          type: "string"
+                        }
+                      },
+                      issues: {
+                        type: "array",
+                        items: {
+                          type: "string"
+                        }
+                      },
+                      mustAchieve: {
+                        type: "string"
+                      },
+                      when: {
+                        type: "string"
+                      }
+                    },
+                    required: [
+                      "myRole",
+                      "counterpart",
+                      "counterpartConcerns",
+                      "issues",
+                      "mustAchieve",
+                      "when"
+                    ],
+                    additionalProperties: false
+                  },
+                  watchOuts: {
+                    type: "object",
+                    properties: {
+                      state: {
+                        type: "string",
+                        enum: [
+                          "INCLUDED",
+                          "NO_FEEDBACK",
+                          "NO_RELEVANT_WEAKNESS",
+                          "FEEDBACK_UNAVAILABLE"
+                        ],
+                        description: "Why the list may be empty. FEEDBACK_UNAVAILABLE means recent feedback could not be read, not that none exists."
+                      },
+                      items: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            weakness: {
+                              type: "string"
+                            },
+                            correctExample: {
+                              type: "string"
+                            },
+                            correctExampleKo: {
+                              type: "string"
+                            },
+                            source: {
+                              type: "object",
+                              properties: {
+                                kind: {
+                                  type: "string",
+                                  enum: [
+                                    "FREECHAT",
+                                    "DIARYCHAT",
+                                    "PICTOCHAT"
+                                  ]
+                                },
+                                date: {
+                                  type: "string",
+                                  description: "KST date of the text session feedback."
+                                }
+                              },
+                              required: [
+                                "kind",
+                                "date"
+                              ],
+                              additionalProperties: false,
+                              description: "Source label only; no past utterance or memory evidence."
+                            }
+                          },
+                          required: [
+                            "weakness",
+                            "correctExample",
+                            "correctExampleKo",
+                            "source"
+                          ],
+                          additionalProperties: false
+                        },
+                        maxItems: 3
+                      }
+                    },
+                    required: [
+                      "state",
+                      "items"
+                    ],
+                    additionalProperties: false
+                  },
+                  demoDialogue: {
+                    type: "object",
+                    properties: {
+                      isExample: {
+                        type: "boolean"
+                      },
+                      lines: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            speaker: {
+                              type: "string",
+                              enum: [
+                                "LEARNER",
+                                "COUNTERPART"
+                              ]
+                            },
+                            speakerLabel: {
+                              type: "string"
+                            },
+                            en: {
+                              type: "string"
+                            },
+                            ko: {
+                              type: "string"
+                            },
+                            note: {
+                              type: "string"
+                            },
+                            expressionIndexes: {
+                              type: "array",
+                              items: {
+                                type: "integer",
+                                minimum: 0
+                              }
+                            }
+                          },
+                          required: [
+                            "speaker",
+                            "speakerLabel",
+                            "en",
+                            "ko",
+                            "note",
+                            "expressionIndexes"
+                          ],
+                          additionalProperties: false
+                        }
+                      }
+                    },
+                    required: [
+                      "isExample",
+                      "lines"
+                    ],
+                    additionalProperties: false
+                  },
+                  expressions: {
+                    type: "array",
+                    items: {
+                      type: "object",
+                      properties: {
+                        expression: {
+                          type: "string"
+                        },
+                        meaningKo: {
+                          type: "string"
+                        },
+                        pattern: {
+                          type: "string"
+                        },
+                        example: {
+                          type: "string"
+                        },
+                        exampleKo: {
+                          type: "string"
+                        },
+                        inMyDictionary: {
+                          type: "boolean"
+                        }
+                      },
+                      required: [
+                        "expression",
+                        "meaningKo",
+                        "pattern",
+                        "example",
+                        "exampleKo",
+                        "inMyDictionary"
+                      ],
+                      additionalProperties: false
+                    }
+                  },
+                  prep: {
+                    type: "object",
+                    properties: {
+                      opening: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            en: {
+                              type: "string"
+                            },
+                            ko: {
+                              type: "string"
+                            }
+                          },
+                          required: [
+                            "en",
+                            "ko"
+                          ],
+                          additionalProperties: false
+                        }
+                      },
+                      mustSay: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            kind: {
+                              type: "string",
+                              enum: [
+                                "REQUEST",
+                                "OBJECTION",
+                                "CONFIRMATION"
+                              ]
+                            },
+                            en: {
+                              type: "string"
+                            },
+                            ko: {
+                              type: "string"
+                            }
+                          },
+                          required: [
+                            "kind",
+                            "en",
+                            "ko"
+                          ],
+                          additionalProperties: false
+                        }
+                      },
+                      expectedQuestions: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            question: {
+                              type: "string"
+                            },
+                            questionKo: {
+                              type: "string"
+                            },
+                            answer: {
+                              type: "string"
+                            },
+                            answerKo: {
+                              type: "string"
+                            }
+                          },
+                          required: [
+                            "question",
+                            "questionKo",
+                            "answer",
+                            "answerKo"
+                          ],
+                          additionalProperties: false
+                        }
+                      },
+                      stuckPhrases: {
+                        type: "array",
+                        items: {
+                          type: "object",
+                          properties: {
+                            en: {
+                              type: "string"
+                            },
+                            ko: {
+                              type: "string"
+                            }
+                          },
+                          required: [
+                            "en",
+                            "ko"
+                          ],
+                          additionalProperties: false
+                        }
+                      }
+                    },
+                    required: [
+                      "opening",
+                      "mustSay",
+                      "expectedQuestions",
+                      "stuckPhrases"
+                    ],
+                    additionalProperties: false
+                  },
+                  practice: {
+                    type: "object",
+                    properties: {
+                      counterpartRole: {
+                        type: "string"
+                      },
+                      counterpartAttitude: {
+                        type: "string"
+                      },
+                      counterpartConcerns: {
+                        type: "array",
+                        items: {
+                          type: "string"
+                        }
+                      },
+                      learnerGoal: {
+                        type: "string"
+                      },
+                      counterpartFirstLine: {
+                        type: "string"
+                      },
+                      freechatSituation: {
+                        type: "string"
+                      }
+                    },
+                    required: [
+                      "counterpartRole",
+                      "counterpartAttitude",
+                      "counterpartConcerns",
+                      "learnerGoal",
+                      "counterpartFirstLine",
+                      "freechatSituation"
+                    ],
+                    additionalProperties: false,
+                    description: "Role-play setup for an agent rehearsal. A rehearsal is not an EncBird FreeChat, session feedback or completed learning."
+                  }
+                },
+                required: [
+                  "situationSummary",
+                  "watchOuts",
+                  "demoDialogue",
+                  "expressions",
+                  "prep",
+                  "practice"
+                ],
+                additionalProperties: false,
+                description: "Present only when status is READY."
+              }
+            },
+            required: [
+              "briefPackId",
+              "status",
+              "openUrl",
+              "context",
+              "approval",
+              "chargeState",
+              "cefrLevel",
+              "createdAt",
+              "updatedAt"
+            ],
+            additionalProperties: false
+          }
+        },
+        required: [
+          "data"
+        ],
+        additionalProperties: false
+      }
     }
   ],
   routes: {
@@ -22959,6 +23773,29 @@ var tools_default = {
       pathArguments: {
         id: "candidateId"
       }
+    },
+    encbird_preview_brief_pack: {
+      method: "GET",
+      path: "/brief-packs/preview",
+      operationId: "preview_brief_pack",
+      query: [],
+      pathArguments: {}
+    },
+    encbird_request_brief_pack: {
+      method: "POST",
+      path: "/brief-packs",
+      operationId: "request_brief_pack",
+      query: [],
+      pathArguments: {}
+    },
+    encbird_get_brief_pack: {
+      method: "GET",
+      path: "/brief-packs/{id}",
+      operationId: "get_brief_pack",
+      query: [],
+      pathArguments: {
+        id: "briefPackId"
+      }
     }
   }
 };
@@ -23009,7 +23846,10 @@ var routes = {
   encbird_accept_suggested_expression: { method: "POST", path: "/suggested-expressions/accept" },
   encbird_list_freechat_scenarios: { method: "GET", path: "/freechat-scenarios" },
   encbird_submit_memory_candidates: { method: "POST", path: "/memory-candidates" },
-  encbird_get_memory_candidate_status: { method: "GET", path: "/memory-candidates/{id}", pathArguments: { id: "candidateId" } }
+  encbird_get_memory_candidate_status: { method: "GET", path: "/memory-candidates/{id}", pathArguments: { id: "candidateId" } },
+  encbird_preview_brief_pack: { method: "GET", path: "/brief-packs/preview" },
+  encbird_request_brief_pack: { method: "POST", path: "/brief-packs" },
+  encbird_get_brief_pack: { method: "GET", path: "/brief-packs/{id}", pathArguments: { id: "briefPackId" } }
 };
 var localTools = [
   { name: "encbird_connect", description: "Start EncBird browser sign-in or check its progress. Never supply tokens. Call again after completing browser sign-in.", inputSchema: { type: "object", properties: {}, additionalProperties: false } },
@@ -23033,7 +23873,7 @@ class LearningTools {
     }
     this.tools = contract.status === "backend-aligned" ? contract.tools : [];
     this.routes = contract.routes ?? {};
-    if (contract.status === "backend-aligned" && (contract.contractVersion !== "3.2.0" || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
+    if (contract.status === "backend-aligned" && (contract.contractVersion !== "3.3.0" || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
       throw new SafeError("INVALID_CONTRACT", "The bundled learning contract is incomplete or incompatible. Ask the local operator to reinstall a compatible plugin before retrying; do not patch the contract manually.");
     }
     for (const tool of this.tools) {
@@ -23076,7 +23916,12 @@ class LearningTools {
       if (typeof id !== "string" || !id || [".", ".."].includes(id))
         throw new SafeError("INVALID_ARGUMENTS", "The resource identifier is empty or a path traversal segment. Use the identifier returned by the matching EncBird list or submission tool before calling again. This call sent no request.");
     }
-    const result = await auth.callLearningTool(name, input);
+    let result;
+    try {
+      result = await auth.callLearningTool(name, input);
+    } catch (error) {
+      throw toolError(name, error);
+    }
     if (!this.outputValidators.get(name)(result))
       throw new SafeError("INVALID_RESPONSE", `EncBird returned data that does not match the installed output schema. Ask the operator to align plugin and service versions before retrying. ${uncertainOutcome}`);
     if (name === "encbird_get_expression" && input.includeQuizAvailability === true && !Object.hasOwn(result.data, "quizAvailability")) {

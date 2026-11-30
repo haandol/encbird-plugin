@@ -18,6 +18,7 @@ const expectedTools = [
   'encbird_list_review_quizzes', 'encbird_submit_quiz_result',
   'encbird_list_suggested_expressions', 'encbird_submit_memory_candidates', 'encbird_accept_suggested_expression',
   'encbird_list_freechat_scenarios', 'encbird_get_memory_candidate_status',
+  'encbird_preview_brief_pack', 'encbird_request_brief_pack', 'encbird_get_brief_pack',
 ].sort();
 const factRefsValues = [[], [{ factId: 'private-fact', category: 'interest', version: 1 }], null, 'private-fact'];
 
@@ -80,7 +81,7 @@ for (const mode of ['source', 'bundled stdio']) {
     assert.deepEqual(await call('encbird_get_context'), samples.encbird_get_context.output);
     assert.match(m.requests.at(-1)!.token!, /^Bearer AT-/);
 
-    await t.test('discovery exposes exactly twelve learning tools and connect/disconnect', async () => {
+    await t.test('discovery exposes exactly fifteen learning tools and connect/disconnect', async () => {
       const names = (await list()).map(tool => tool.name).sort();
       assert.deepEqual(names, expectedTools);
       for (const name of retiredTools) assert.ok(!names.includes(name));

@@ -4,7 +4,7 @@ Read before sending learner text or context through EncBird tools or the script 
 
 ## Check the whole outgoing payload
 
-Do not upload identifying names or handles, phone numbers, email or home addresses, exact birth dates, precise locations, government identifiers, account or payment identifiers, health or biometric details, credentials, or secrets. Check free text and metadata alike: search queries, phrases, answers, candidates, messages, evidence labels, identifiers, and operation keys. Private URLs, file paths, employer/client/project names, or combinations of role, place and date can also identify a person; omit those details when they do.
+Do not upload identifying names or handles, phone numbers, email or home addresses, exact birth dates, precise locations, government identifiers, account or payment identifiers, health or biometric details, credentials, or secrets. Check free text and metadata alike: search queries, phrases, answers, candidates, messages, brief pack situations, evidence labels, identifiers, and operation keys. Private URLs, file paths, employer/client/project names, or combinations of role, place and date can also identify a person; omit those details when they do.
 
 Keep only the information needed for the learning task. Broad interests, general work situations, ordinary counts and nonidentifying activity dates can remain when useful. A display name returned by basic context is not permission to send it back as learning evidence. Use original opaque tool/host identifiers only in their required fields, and unique, stable, nonidentifying keys for new operations. Never derive a key from PII. If a required actual source identifier contains PII, do not send that request or invent a replacement identity.
 
@@ -13,6 +13,8 @@ Inspect the intended arguments locally before a call or before placing them in s
 ## Minimize candidates without fabricating evidence
 
 A host-authored candidate may generalize a useful observation before its first submission. For example, use “Wants to practice giving project updates in English” without identifying an employer, project or colleague. Keep it as a candidate interpretation, not a quotation or a user-role message. Do not invent replacement people, employers, events or dates and present them as facts.
+
+A brief pack situation is host-authored in the same way. Generalize confidential company, client, project and product names and remove PII before the learner confirms it, as described in [Brief packs](brief-pack.md).
 
 Optional source messages must remain actual user evidence. Before their first submission, use an unchanged, self-contained, nonidentifying excerpt only when it preserves the original meaning and can retain the real message ID, role and observation time. Otherwise omit the message. Do not submit masked or paraphrased text as an actual utterance. Remove references to omitted messages and any candidate no longer supported by the remaining evidence; never manufacture messages to meet an evidence threshold. If nothing useful and safe remains, do not submit a batch.
 

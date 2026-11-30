@@ -44,7 +44,7 @@ assert.equal((await json('.agents/plugins/marketplace.json', root)).plugins[0].s
 assert.equal((await json('.claude-plugin/marketplace.json', root)).plugins[0].source, './plugins/encbird');
 const contract = await json('contracts/tools.json');
 assert.equal(contract.status, 'backend-aligned');
-assert.equal(contract.contractVersion, '3.2.0');
+assert.equal(contract.contractVersion, '3.3.0');
 const canonicalRaw = await readFile(new URL('contracts/openapi.json', plugin));
 const canonical = JSON.parse(canonicalRaw);
 assert.equal(canonical.openapi, '3.1.0');
@@ -68,9 +68,16 @@ for (const [path, operations] of Object.entries(canonical.paths)) {
     };
   }
 }
-assert.equal(expectedTools.length, 12);
+assert.equal(expectedTools.length, 15);
 assert.deepEqual(Object.keys(canonical.paths).filter(path => path.startsWith('/memory')).sort(), ['/memory-candidates', '/memory-candidates/{id}']);
 assert.deepEqual(contract.tools.filter(tool => tool.name.includes('memory')).map(tool => tool.name).sort(), ['encbird_get_memory_candidate_status', 'encbird_submit_memory_candidates']);
+// Brief pack requests carry only the confirmed situation; watch-out sources expose only their feedback label.
+const briefTool = name => contract.tools.find(tool => tool.name === name);
+assert.deepEqual(Object.keys(briefTool('encbird_preview_brief_pack').inputSchema.properties), []);
+assert.deepEqual(Object.keys(briefTool('encbird_request_brief_pack').inputSchema.properties).sort(), ['approval', 'context', 'operationKey']);
+const watchOutSource = briefTool('encbird_get_brief_pack').outputSchema.properties.data.properties.sections.properties.watchOuts.properties.items.items.properties.source;
+assert.deepEqual(Object.keys(watchOutSource.properties).sort(), ['date', 'kind']);
+assert.equal(watchOutSource.additionalProperties, false);
 for (const name of ['encbird_save_suggested_expressions', 'encbird_save_freechat_scenarios']) {
   assert.ok(!contract.tools.some(tool => tool.name === name), 'Host-generated material saves are unavailable');
 }

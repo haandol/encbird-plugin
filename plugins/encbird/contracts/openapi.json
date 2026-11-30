@@ -3,8 +3,8 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "EncBird Agent Learning API",
-    "version": "3.2.0",
-    "description": "Public HTTP contract for EncBird-generated learning materials, basic profile, expression registration and review, and consented learning candidates. EncBird evaluates candidates before updating learning memory; direct memory access is unavailable."
+    "version": "3.3.0",
+    "description": "Public HTTP contract for EncBird-generated learning materials, basic profile, expression registration and review, brief pack requests and reads, and consented learning candidates. EncBird evaluates candidates before updating learning memory; direct memory access is unavailable. EncBird generates brief pack content from the confirmed situation."
   },
   "servers": [
     {
@@ -3512,6 +3512,1168 @@
               "minLength": 64,
               "maxLength": 64,
               "pattern": "^[0-9a-fA-F]+$"
+            }
+          }
+        ],
+        "x-required-scopes": [
+          "{resource}/learning.read"
+        ]
+      }
+    },
+    "/brief-packs/preview": {
+      "get": {
+        "operationId": "preview_brief_pack",
+        "summary": "Read the funding a new brief pack request must use now (brief pack free pass or 3 credits) without charging anything; show it to the learner and get approval before requesting.",
+        "x-mcp-tool": "encbird_preview_brief_pack",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful learning result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "approval": {
+                          "type": "object",
+                          "properties": {
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "free_trial",
+                                "credits"
+                              ]
+                            },
+                            "creditAmount": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "method",
+                            "creditAmount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "freeRemaining": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "sufficient": {
+                          "type": "boolean",
+                          "description": "False when credits are required and the balance is below the price; ask the learner to top up in EncBird before requesting."
+                        }
+                      },
+                      "required": [
+                        "approval",
+                        "freeRemaining",
+                        "sufficient"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Sanitized failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "retryAfterSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 86400,
+                          "description": "Minimum delay before an explicit retry. Present for service admission limits; keep the original payload and operation key. It does not guarantee that capacity will be available."
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request admission was limited. The service returns RATE_LIMITED and retryAfterSeconds; API Gateway may reject before the service with a generic message. Do not reconnect, change keys, or automatically retry writes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 86400,
+                              "description": "Minimum delay before an explicit retry. Present for service admission limits; keep the original payload and operation key. It does not guarantee that capacity will be available."
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Optional retry delay in seconds. Gateway rejections may omit this header.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "x-required-scopes": [
+          "{resource}/learning.read"
+        ]
+      }
+    },
+    "/brief-packs": {
+      "post": {
+        "operationId": "request_brief_pack",
+        "summary": "Request one EncBird brief pack for the situation the learner confirmed, with the approved funding and a stable operation key. Returns at once with its id, status and EncBird link; generation and the single charge happen later. Send only the situation, never brief content.",
+        "x-mcp-tool": "encbird_request_brief_pack",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful learning result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "briefPackId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[0-9A-Za-z]+$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "QUEUED",
+                            "GENERATING",
+                            "READY",
+                            "FAILED"
+                          ]
+                        },
+                        "openUrl": {
+                          "type": "string",
+                          "description": "EncBird page that shows this brief pack and its progress."
+                        },
+                        "approval": {
+                          "type": "object",
+                          "properties": {
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "free_trial",
+                                "credits"
+                              ]
+                            },
+                            "creditAmount": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "method",
+                            "creditAmount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "charged": {
+                          "type": "boolean",
+                          "description": "Whether this call charged. Always false: the approved method is used once when generation starts."
+                        },
+                        "replayed": {
+                          "type": "boolean",
+                          "description": "True when the same key and request returned the original brief pack."
+                        }
+                      },
+                      "required": [
+                        "briefPackId",
+                        "status",
+                        "openUrl",
+                        "approval",
+                        "charged",
+                        "replayed"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Sanitized failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "retryAfterSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 86400,
+                          "description": "Minimum delay before an explicit retry. Present for service admission limits; keep the original payload and operation key. It does not guarantee that capacity will be available."
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request admission was limited. The service returns RATE_LIMITED and retryAfterSeconds; API Gateway may reject before the service with a generic message. Do not reconnect, change keys, or automatically retry writes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 86400,
+                              "description": "Minimum delay before an explicit retry. Present for service admission limits; keep the original payload and operation key. It does not guarantee that capacity will be available."
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Optional retry delay in seconds. Gateway rejections may omit this header.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "context": {
+                    "type": "object",
+                    "properties": {
+                      "scene": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "description": "Which meeting or situation this is. Required."
+                      },
+                      "counterpart": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "description": "Who the learner will speak with. Required."
+                      },
+                      "goal": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "minLength": 1,
+                        "description": "What the learner must achieve. Required."
+                      },
+                      "counterpartConcerns": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "The counterpart's interests or concerns."
+                      },
+                      "myRole": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "The learner's role; EncBird uses the profile job when omitted."
+                      },
+                      "issues": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 2000
+                        },
+                        "maxItems": 3,
+                        "description": "At most three issues to discuss."
+                      },
+                      "when": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "Date or time; a value without a zone is read as Korea Standard Time."
+                      },
+                      "memo": {
+                        "type": "string",
+                        "maxLength": 2000,
+                        "description": "Other confirmed notes."
+                      }
+                    },
+                    "required": [
+                      "scene",
+                      "counterpart",
+                      "goal"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Only the items the learner confirmed. All text together is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+                  },
+                  "approval": {
+                    "type": "object",
+                    "properties": {
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "free_trial",
+                          "credits"
+                        ]
+                      },
+                      "creditAmount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 3
+                      }
+                    },
+                    "required": [
+                      "method",
+                      "creditAmount"
+                    ],
+                    "additionalProperties": false,
+                    "oneOf": [
+                      {
+                        "properties": {
+                          "method": {
+                            "const": "free_trial"
+                          },
+                          "creditAmount": {
+                            "const": 0
+                          }
+                        },
+                        "required": [
+                          "method",
+                          "creditAmount"
+                        ]
+                      },
+                      {
+                        "properties": {
+                          "method": {
+                            "const": "credits"
+                          },
+                          "creditAmount": {
+                            "const": 3
+                          }
+                        },
+                        "required": [
+                          "method",
+                          "creditAmount"
+                        ]
+                      }
+                    ],
+                    "description": "Exactly the approval returned by encbird_preview_brief_pack and confirmed by the learner: free_trial with 0 credits or credits with 3 credits. Never switch funding automatically."
+                  },
+                  "operationKey": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128,
+                    "pattern": "^[!-~]+(?![\\s\\S])",
+                    "description": "Stable key for this learner-approved request: 1-128 printable ASCII bytes 0x21-0x7e without whitespace. Retry only with the same key, context and approval; use a new key for a new request."
+                  }
+                },
+                "required": [
+                  "context",
+                  "approval",
+                  "operationKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "description": "The approved method and amount are fixed. If the current preview changed, the request is rejected without a charge and must be approved again. The same key with a different context or approval is a conflict. The context is never a memory candidate or a profile change.",
+        "x-required-scopes": [
+          "{resource}/learning.read",
+          "{resource}/learning.write"
+        ]
+      }
+    },
+    "/brief-packs/{id}": {
+      "get": {
+        "operationId": "get_brief_pack",
+        "summary": "Read one of the learner's own brief packs: its status, EncBird link and, once READY, all sections including the practice situation for an agent rehearsal and watch-outs with only their feedback source labels. Reading never generates, charges or completes learning.",
+        "x-mcp-tool": "encbird_get_brief_pack",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful learning result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "briefPackId": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64,
+                          "pattern": "^[0-9A-Za-z]+$"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "QUEUED",
+                            "GENERATING",
+                            "READY",
+                            "FAILED"
+                          ]
+                        },
+                        "openUrl": {
+                          "type": "string",
+                          "description": "EncBird page that shows this brief pack and its progress."
+                        },
+                        "context": {
+                          "type": "object",
+                          "properties": {
+                            "scene": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "minLength": 1,
+                              "description": "Which meeting or situation this is. Required."
+                            },
+                            "counterpart": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "minLength": 1,
+                              "description": "Who the learner will speak with. Required."
+                            },
+                            "goal": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "minLength": 1,
+                              "description": "What the learner must achieve. Required."
+                            },
+                            "counterpartConcerns": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "description": "The counterpart's interests or concerns."
+                            },
+                            "myRole": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "description": "The learner's role; EncBird uses the profile job when omitted."
+                            },
+                            "issues": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "maxLength": 2000
+                              },
+                              "maxItems": 3,
+                              "description": "At most three issues to discuss."
+                            },
+                            "when": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "description": "Date or time; a value without a zone is read as Korea Standard Time."
+                            },
+                            "memo": {
+                              "type": "string",
+                              "maxLength": 2000,
+                              "description": "Other confirmed notes."
+                            }
+                          },
+                          "required": [
+                            "scene",
+                            "counterpart",
+                            "goal"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Only the items the learner confirmed. All text together is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+                        },
+                        "whenKst": {
+                          "type": "string"
+                        },
+                        "approval": {
+                          "type": "object",
+                          "properties": {
+                            "method": {
+                              "type": "string",
+                              "enum": [
+                                "free_trial",
+                                "credits"
+                              ]
+                            },
+                            "creditAmount": {
+                              "type": "integer",
+                              "minimum": 0
+                            }
+                          },
+                          "required": [
+                            "method",
+                            "creditAmount"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "chargeState": {
+                          "type": "string",
+                          "enum": [
+                            "NOT_CHARGED",
+                            "CHARGED",
+                            "RESTORED",
+                            "RESTORE_SKIPPED"
+                          ]
+                        },
+                        "failureCode": {
+                          "type": "string",
+                          "enum": [
+                            "FREE_PASS_UNAVAILABLE",
+                            "INSUFFICIENT_CREDITS",
+                            "ACCOUNT_INACTIVE",
+                            "GENERATION_FAILED"
+                          ]
+                        },
+                        "cefrLevel": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        },
+                        "completedAt": {
+                          "type": "string"
+                        },
+                        "failedAt": {
+                          "type": "string"
+                        },
+                        "sections": {
+                          "type": "object",
+                          "properties": {
+                            "situationSummary": {
+                              "type": "object",
+                              "properties": {
+                                "myRole": {
+                                  "type": "string"
+                                },
+                                "counterpart": {
+                                  "type": "string"
+                                },
+                                "counterpartConcerns": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "issues": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "mustAchieve": {
+                                  "type": "string"
+                                },
+                                "when": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "myRole",
+                                "counterpart",
+                                "counterpartConcerns",
+                                "issues",
+                                "mustAchieve",
+                                "when"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "watchOuts": {
+                              "type": "object",
+                              "properties": {
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "INCLUDED",
+                                    "NO_FEEDBACK",
+                                    "NO_RELEVANT_WEAKNESS",
+                                    "FEEDBACK_UNAVAILABLE"
+                                  ],
+                                  "description": "Why the list may be empty. FEEDBACK_UNAVAILABLE means recent feedback could not be read, not that none exists."
+                                },
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "weakness": {
+                                        "type": "string"
+                                      },
+                                      "correctExample": {
+                                        "type": "string"
+                                      },
+                                      "correctExampleKo": {
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": [
+                                              "FREECHAT",
+                                              "DIARYCHAT",
+                                              "PICTOCHAT"
+                                            ]
+                                          },
+                                          "date": {
+                                            "type": "string",
+                                            "description": "KST date of the text session feedback."
+                                          }
+                                        },
+                                        "required": [
+                                          "kind",
+                                          "date"
+                                        ],
+                                        "additionalProperties": false,
+                                        "description": "Source label only; no past utterance or memory evidence."
+                                      }
+                                    },
+                                    "required": [
+                                      "weakness",
+                                      "correctExample",
+                                      "correctExampleKo",
+                                      "source"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 3
+                                }
+                              },
+                              "required": [
+                                "state",
+                                "items"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "demoDialogue": {
+                              "type": "object",
+                              "properties": {
+                                "isExample": {
+                                  "type": "boolean"
+                                },
+                                "lines": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "speaker": {
+                                        "type": "string",
+                                        "enum": [
+                                          "LEARNER",
+                                          "COUNTERPART"
+                                        ]
+                                      },
+                                      "speakerLabel": {
+                                        "type": "string"
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      },
+                                      "ko": {
+                                        "type": "string"
+                                      },
+                                      "note": {
+                                        "type": "string"
+                                      },
+                                      "expressionIndexes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        }
+                                      }
+                                    },
+                                    "required": [
+                                      "speaker",
+                                      "speakerLabel",
+                                      "en",
+                                      "ko",
+                                      "note",
+                                      "expressionIndexes"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "isExample",
+                                "lines"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "expressions": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "expression": {
+                                    "type": "string"
+                                  },
+                                  "meaningKo": {
+                                    "type": "string"
+                                  },
+                                  "pattern": {
+                                    "type": "string"
+                                  },
+                                  "example": {
+                                    "type": "string"
+                                  },
+                                  "exampleKo": {
+                                    "type": "string"
+                                  },
+                                  "inMyDictionary": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "expression",
+                                  "meaningKo",
+                                  "pattern",
+                                  "example",
+                                  "exampleKo",
+                                  "inMyDictionary"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "prep": {
+                              "type": "object",
+                              "properties": {
+                                "opening": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "string"
+                                      },
+                                      "ko": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "ko"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "mustSay": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "REQUEST",
+                                          "OBJECTION",
+                                          "CONFIRMATION"
+                                        ]
+                                      },
+                                      "en": {
+                                        "type": "string"
+                                      },
+                                      "ko": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "en",
+                                      "ko"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "expectedQuestions": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "question": {
+                                        "type": "string"
+                                      },
+                                      "questionKo": {
+                                        "type": "string"
+                                      },
+                                      "answer": {
+                                        "type": "string"
+                                      },
+                                      "answerKo": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "question",
+                                      "questionKo",
+                                      "answer",
+                                      "answerKo"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "stuckPhrases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "en": {
+                                        "type": "string"
+                                      },
+                                      "ko": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "en",
+                                      "ko"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": [
+                                "opening",
+                                "mustSay",
+                                "expectedQuestions",
+                                "stuckPhrases"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "practice": {
+                              "type": "object",
+                              "properties": {
+                                "counterpartRole": {
+                                  "type": "string"
+                                },
+                                "counterpartAttitude": {
+                                  "type": "string"
+                                },
+                                "counterpartConcerns": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  }
+                                },
+                                "learnerGoal": {
+                                  "type": "string"
+                                },
+                                "counterpartFirstLine": {
+                                  "type": "string"
+                                },
+                                "freechatSituation": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "counterpartRole",
+                                "counterpartAttitude",
+                                "counterpartConcerns",
+                                "learnerGoal",
+                                "counterpartFirstLine",
+                                "freechatSituation"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Role-play setup for an agent rehearsal. A rehearsal is not an EncBird FreeChat, session feedback or completed learning."
+                            }
+                          },
+                          "required": [
+                            "situationSummary",
+                            "watchOuts",
+                            "demoDialogue",
+                            "expressions",
+                            "prep",
+                            "practice"
+                          ],
+                          "additionalProperties": false,
+                          "description": "Present only when status is READY."
+                        }
+                      },
+                      "required": [
+                        "briefPackId",
+                        "status",
+                        "openUrl",
+                        "context",
+                        "approval",
+                        "chargeState",
+                        "cefrLevel",
+                        "createdAt",
+                        "updatedAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Sanitized failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string"
+                        },
+                        "message": {
+                          "type": "string"
+                        },
+                        "retryAfterSeconds": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 86400,
+                          "description": "Minimum delay before an explicit retry. Present for service admission limits; keep the original payload and operation key. It does not guarantee that capacity will be available."
+                        }
+                      },
+                      "required": [
+                        "code",
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "error"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Request admission was limited. The service returns RATE_LIMITED and retryAfterSeconds; API Gateway may reject before the service with a generic message. Do not reconnect, change keys, or automatically retry writes.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "error": {
+                          "type": "object",
+                          "properties": {
+                            "code": {
+                              "type": "string"
+                            },
+                            "message": {
+                              "type": "string"
+                            },
+                            "retryAfterSeconds": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 86400,
+                              "description": "Minimum delay before an explicit retry. Present for service admission limits; keep the original payload and operation key. It does not guarantee that capacity will be available."
+                            }
+                          },
+                          "required": [
+                            "code",
+                            "message"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "error"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "message": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "message"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Optional retry delay in seconds. Gateway rejections may omit this header.",
+                "schema": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "x-mcp-argument": "briefPackId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "pattern": "^[0-9A-Za-z]+$"
             }
           }
         ],

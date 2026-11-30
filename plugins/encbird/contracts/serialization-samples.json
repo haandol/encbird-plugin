@@ -71,6 +71,134 @@
       }
     }
   },
+  "encbird_get_brief_pack": {
+    "input": {
+      "briefPackId": "01JFIXTUREBR1EFPACK0000000"
+    },
+    "output": {
+      "data": {
+        "briefPackId": "01JFIXTUREBR1EFPACK0000000",
+        "status": "QUEUED",
+        "openUrl": "https://www.encbird.com/brief-packs/01JFIXTUREBR1EFPACK0000000",
+        "context": {
+          "scene": "Weekly client sync",
+          "counterpart": "Client product lead",
+          "goal": "Agree on the launch date",
+          "counterpartConcerns": "fixture-value",
+          "myRole": "fixture-value",
+          "issues": [
+            "fixture-value"
+          ],
+          "when": "2026-10-08T10:00:00+09:00",
+          "memo": "fixture-value"
+        },
+        "whenKst": "2026-10-08T10:00:00+09:00",
+        "approval": {
+          "method": "free_trial",
+          "creditAmount": 0
+        },
+        "chargeState": "NOT_CHARGED",
+        "failureCode": "FREE_PASS_UNAVAILABLE",
+        "cefrLevel": "B1",
+        "createdAt": "2026-10-01T12:00:00Z",
+        "updatedAt": "2026-10-01T12:00:00Z",
+        "completedAt": "2026-10-01T12:00:00Z",
+        "failedAt": "fixture-value",
+        "sections": {
+          "situationSummary": {
+            "myRole": "fixture-value",
+            "counterpart": "Client product lead",
+            "counterpartConcerns": [
+              "fixture-value"
+            ],
+            "issues": [
+              "fixture-value"
+            ],
+            "mustAchieve": "fixture-value",
+            "when": "2026-10-08T10:00:00+09:00"
+          },
+          "watchOuts": {
+            "state": "INCLUDED",
+            "items": [
+              {
+                "weakness": "fixture-value",
+                "correctExample": "fixture-value",
+                "correctExampleKo": "fixture-value",
+                "source": {
+                  "kind": "FREECHAT",
+                  "date": "2026-10-07"
+                }
+              }
+            ]
+          },
+          "demoDialogue": {
+            "isExample": false,
+            "lines": [
+              {
+                "speaker": "LEARNER",
+                "speakerLabel": "fixture-value",
+                "en": "I look up the trail.",
+                "ko": "fixture-value",
+                "note": "fixture-value",
+                "expressionIndexes": [
+                  0
+                ]
+              }
+            ]
+          },
+          "expressions": [
+            {
+              "expression": "fixture-value",
+              "meaningKo": "fixture-value",
+              "pattern": "fixture-value",
+              "example": "fixture-value",
+              "exampleKo": "fixture-value",
+              "inMyDictionary": false
+            }
+          ],
+          "prep": {
+            "opening": [
+              {
+                "en": "I look up the trail.",
+                "ko": "fixture-value"
+              }
+            ],
+            "mustSay": [
+              {
+                "kind": "REQUEST",
+                "en": "I look up the trail.",
+                "ko": "fixture-value"
+              }
+            ],
+            "expectedQuestions": [
+              {
+                "question": "fixture-value",
+                "questionKo": "fixture-value",
+                "answer": "I look up the trail.",
+                "answerKo": "fixture-value"
+              }
+            ],
+            "stuckPhrases": [
+              {
+                "en": "I look up the trail.",
+                "ko": "fixture-value"
+              }
+            ]
+          },
+          "practice": {
+            "counterpartRole": "fixture-value",
+            "counterpartAttitude": "fixture-value",
+            "counterpartConcerns": [
+              "fixture-value"
+            ],
+            "learnerGoal": "fixture-value",
+            "counterpartFirstLine": "fixture-value",
+            "freechatSituation": "fixture-value"
+          }
+        }
+      }
+    }
+  },
   "encbird_get_context": {
     "input": {},
     "output": {
@@ -230,6 +358,53 @@
           "updatedAt": "2026-10-01T12:00:00Z"
         }
       ]
+    }
+  },
+  "encbird_preview_brief_pack": {
+    "input": {},
+    "output": {
+      "data": {
+        "approval": {
+          "method": "free_trial",
+          "creditAmount": 0
+        },
+        "freeRemaining": 0,
+        "sufficient": false
+      }
+    }
+  },
+  "encbird_request_brief_pack": {
+    "input": {
+      "context": {
+        "scene": "Weekly client sync",
+        "counterpart": "Client product lead",
+        "goal": "Agree on the launch date",
+        "counterpartConcerns": "fixture-value",
+        "myRole": "fixture-value",
+        "issues": [
+          "fixture-value"
+        ],
+        "when": "2026-10-08T10:00:00+09:00",
+        "memo": "fixture-value"
+      },
+      "approval": {
+        "method": "free_trial",
+        "creditAmount": 0
+      },
+      "operationKey": "fixture-operation"
+    },
+    "output": {
+      "data": {
+        "briefPackId": "01JFIXTUREBR1EFPACK0000000",
+        "status": "QUEUED",
+        "openUrl": "https://www.encbird.com/brief-packs/01JFIXTUREBR1EFPACK0000000",
+        "approval": {
+          "method": "free_trial",
+          "creditAmount": 0
+        },
+        "charged": false,
+        "replayed": false
+      }
     }
   },
   "encbird_search_expressions": {

@@ -11,6 +11,11 @@ const messages: Record<string, string> = {
   INVALID_IDEMPOTENCY_KEY: 'The operation key was rejected as invalid. For a first attempt with confirmed input rejection, correct the key to the tool schema format once, then keep that key for the operation. If an earlier write may have been accepted, recover its exact original valid key or ask the EncBird operator to reconcile it; do not invent a replacement key to repeat that write or evade a conflict. Never replay a write automatically.',
   IDEMPOTENCY_KEY_CONFLICT: 'This operation key was already used with different request data. Recover and compare the complete original payload, including approval, before an explicit retry with that same key. Do not change keys to bypass the conflict; if the original request cannot be recovered, ask the EncBird operator to reconcile it.',
   IDEMPOTENCY_RESULT_UNAVAILABLE: 'The original operation has no reusable result. Check existing expressions with encbird_search_expressions or encbird_get_expression, then ask the EncBird operator to reconcile the original operation before another write. Do not use a new key to register or charge again.',
+  IDEMPOTENCY_CONFLICT: 'This operation key was already used for a different brief pack request. Recover the complete original context and approval before an explicit retry with that same key. A genuinely new request needs its own learner confirmation, approval and new key; do not change keys to repeat or bypass a request that may already have been accepted.',
+  APPROVAL_CHANGED: 'The approved brief pack funding no longer matches the current preview; nothing was charged or saved. Call encbird_preview_brief_pack again and ask the learner to approve the returned method and amount before requesting the same confirmed situation. Never switch funding automatically or infer approval.',
+  BRIEF_PACK_NOT_FOUND: 'The brief pack was not found for this account. Use the briefPackId returned by encbird_request_brief_pack for the connected account. Do not request another brief pack or charge again to recover it; ask the learner whether it was deleted, or the EncBird operator if it should exist.',
+  BRIEF_PACK_QUEUE_UNAVAILABLE: 'Brief pack generation is temporarily unavailable; nothing was charged or saved. Wait for the returned pause, then ask the learner before an explicit retry with the same situation, approval and operation key. Do not retry automatically or switch funding.',
+  BRIEF_PACK_DELIVERY_FAILED: 'The brief pack request was saved without a charge, but generation has not started. Ask the learner before an explicit retry with the same situation, approval and operation key, which resumes the saved request. Never retry automatically, use a new key, or change funding.',
   LEARNING_CONFLICT: 'The request conflicts with learning or source state; the code does not distinguish changed evidence from a retry conflict. Check encbird_get_memory_candidate_status if a batch ID is available, or encbird_list_suggested_expressions for a suggestion. Compare the original payload, source, IDs, and key before retrying it unchanged. Never change IDs or keys to bypass the conflict; ask the EncBird operator if it persists.',
   MCP_QUIZ_REVISION_CONFLICT: 'The quiz question changed. Use encbird_list_review_quizzes to retrieve the current question and let the learner make a new attempt and choose a rating. Do not submit the old answer under a new revision or key to bypass the conflict.',
   MCP_QUIZ_CONCURRENT_CHANGE: concurrent,
@@ -38,6 +43,18 @@ const messages: Record<string, string> = {
   SERVICE_UNAVAILABLE: `EncBird is temporarily unavailable. Wait for service recovery before an explicit retry; ask the EncBird operator if it persists. ${uncertainOutcome}`,
   LEARNING_UNAVAILABLE: `The learning service could not complete the operation. Wait for service recovery before an explicit retry; ask the EncBird operator if it persists. ${uncertainOutcome}`,
 };
+
+// Shared codes whose recovery differs for one tool.
+const toolMessages: Record<string, Record<string, string>> = {
+  encbird_request_brief_pack: {
+    IDEMPOTENCY_RESULT_UNAVAILABLE: 'The brief pack originally requested with this operation key was deleted, and nothing was charged again. Do not retry this key. If the learner wants a new brief pack, confirm the situation again, preview the funding, obtain explicit approval and use a new operation key.',
+  },
+};
+
+export function toolError(name: string, error: unknown): unknown {
+  const message = error instanceof SafeError ? toolMessages[name]?.[error.code] : undefined;
+  return message ? new SafeError((error as SafeError).code, message, (error as SafeError).retryAfterSeconds) : error;
+}
 
 function classifiedError(status: number, code: string): SafeError {
   // HTTP authentication always wins, even over a recognized domain code.
