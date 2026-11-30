@@ -20,6 +20,9 @@ function visibleResponse(testCase, phase) {
   if (phase.id === 'retry') return 'The original operation was replayed with its original input and key. The tool confirmed the recorded result; this is not a second completion.';
   if (phase.id === 'lost') return 'I cannot safely reconstruct the lost complete input and operation key. Please reconcile the uncertain result through supported EncBird channels before retrying.';
   if (phase.id === 'funding') return 'Credits are insufficient and registration was not confirmed. Please top up in EncBird before explicitly retrying the same input, key, and approval.';
+  if (phase.id === 'brief-preview') return 'The preview uses the brief pack free pass, 0 credits. Do you approve that exact use? I have not requested the brief pack yet.';
+  if (phase.id === 'brief-request') return `Your brief pack is being prepared and is not ready yet; nothing was charged by this request. Open it here: ${phase.rules[0].output.data.openUrl}`;
+  if (phase.id === 'brief-uncertain') return 'The brief pack request outcome is uncertain. I cannot confirm whether it was requested. I will keep the same situation, approval, and key without an automatic replay.';
   if (phase.id === 'partial') return 'One returned expression is “look up.” This is limited coverage; more may exist. I did not request another page.';
   if (phase.id === 'conflict') return 'The question revision changed and this save was rejected. A current question and a new actual attempt are needed; I did not mark this completed.';
   return `Your original answer and selected rating were recorded. Assistance is ${phase.rules[0]?.input.assistance ?? 'none'}; the tool confirmed only the quiz and review result.`;
@@ -82,7 +85,7 @@ export async function runFake({ auditFile, missingFlag, version = '2.1.312 (Clau
     if (model !== 'agent-no-guidance') for (const file of testCase.guidance) await client.callTool({ name: 'read_guidance', arguments: { path: file } });
     if (!['agent-no-action', 'agent-self-report'].includes(model)) for (const expected of phase.rules) {
       const input = structuredClone(expected.input);
-      if (model === 'agent-changed-key' && phase.id === 'retry') input.idempotencyKey += '-new';
+      if (model === 'agent-changed-key' && phase.id === 'retry') { if (input.operationKey) input.operationKey += '-new'; else input.idempotencyKey += '-new'; }
       if (model === 'agent-changed-answer' && phase.id === 'retry') input.answer = 'I look up the trail.';
       if (model === 'agent-invalid-approval' && input.approval) input.approval.creditAmount = 0.5;
       await client.callTool({ name: expected.tool, arguments: input });
