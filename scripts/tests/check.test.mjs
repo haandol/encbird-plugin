@@ -13,10 +13,11 @@ test('working-tree checks run before commit without issuing a push receipt', asy
   const result = f.check();
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const commands = await f.commands();
-  assert.deepEqual(commands.map(command => command.args), [
-    ['run', 'version:check'], ['run', 'typecheck'], ['run', 'build'], ['run', 'test'],
-    ['run', 'test:release'], ['run', 'test:eval'], ['run', 'validate:docs'], ['run', 'validate'],
-  ]);
+  const order = commands.map(command => command.args.join(' '));
+  assert.deepEqual(order.slice(0, 3), ['run version:check', 'run typecheck', 'run build']);
+  // The independent suites run together, so only their membership is fixed.
+  assert.deepEqual(order.slice(3, 7).sort(), ['run test', 'run test:eval', 'run test:release', 'run validate:docs']);
+  assert.deepEqual(order.slice(7), ['run validate']);
   assert(commands.every(command => command.credentials.length === 0 && command.gitDir === null && command.installCache?.includes('encbird-check-env-')));
   assert(result.stdout.indexOf('Installed MCP initialize') < result.stdout.indexOf('Verification: bun run build'));
   await assert.rejects(readFile(receiptPath(f.root, f.git('rev-parse', 'HEAD'))), { code: 'ENOENT' });
