@@ -20,7 +20,7 @@ test('an installed CLI cannot borrow a dependency from the development checkout'
   await assert.rejects(smokeInstalledPlugin(f.root), /Runtime closed.*exit 1/);
 });
 
-test('runtime discovery must return fourteen tools, not just initialize successfully', async t => {
+test('runtime discovery must return seventeen tools, not just initialize successfully', async t => {
   const f = await fixture(t);
   await writeFile(join(f.root, 'plugins/encbird/dist/index.js'), `import { createInterface } from 'node:readline';
 const input = createInterface({input:process.stdin});
@@ -29,11 +29,11 @@ input.on('line', line => {
   if (!request.id) return;
   const result = request.method === 'initialize'
     ? {protocolVersion:'2024-11-05',capabilities:{tools:{}},serverInfo:{name:'fixture',version:'1'}}
-    : {tools:Array.from({length:13}, (_, index) => ({name:'tool' + index}))};
+    : {tools:Array.from({length:16}, (_, index) => ({name:'tool' + index}))};
   console.log(JSON.stringify({jsonrpc:'2.0',id:request.id,result}));
 });
 `);
-  await assert.rejects(smokeInstalledPlugin(f.root), /all 14 tools/);
+  await assert.rejects(smokeInstalledPlugin(f.root), /all 17 tools/);
 });
 
 test('a stuck installed process has a finite timeout and is reaped', { timeout: 5000 }, async t => {

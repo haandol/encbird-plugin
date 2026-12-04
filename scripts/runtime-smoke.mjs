@@ -145,19 +145,19 @@ export async function smokeInstalledPlugin(root, { env, timeoutMs = 10_000 } = {
     assert.ok(initialized.protocolVersion && initialized.serverInfo && initialized.capabilities?.tools, 'MCP initialization must advertise tools');
     server.notify('notifications/initialized');
     const { tools } = await server.request(2, 'tools/list');
-    assert.equal(tools?.length, 14, 'Installed MCP must expose all 14 tools');
+    assert.equal(tools?.length, 17, 'Installed MCP must expose all 17 tools');
     const contract = JSON.parse(await readFile(join(installed, 'contracts/tools.json'), 'utf8'));
     const names = [...contract.tools.map(tool => tool.name), 'encbird_connect', 'encbird_disconnect'].sort();
     assert.deepEqual(tools.map(tool => tool.name).sort(), names);
     await server.finish();
     const cli = 'skills/encbird-learning/scripts/encbird.mjs';
     const listed = JSON.parse(await launch([...cliArgs(cli), 'list']).finish());
-    assert.equal(listed.data?.tools?.length, 14, 'Installed skill CLI must expose all 14 tools');
+    assert.equal(listed.data?.tools?.length, 17, 'Installed skill CLI must expose all 17 tools');
     assert.deepEqual(listed.data.tools.map(tool => tool.name).sort(), names);
     const described = JSON.parse(await launch([...cliArgs(cli), 'describe', 'encbird_add_expression']).finish());
     assert.deepEqual(described.data, contract.tools.find(tool => tool.name === 'encbird_add_expression'));
     await assert.rejects(lstat(preloaded), { code: 'ENOENT' }, 'A working-directory bunfig.toml preload reached the installed plugin');
-    console.log(`Installed MCP initialize/tools/list (14) and skill CLI list/describe passed without node_modules on Bun ${Bun.version}.`);
+    console.log(`Installed MCP initialize/tools/list (17) and skill CLI list/describe passed without node_modules on Bun ${Bun.version}.`);
   } finally {
     await Promise.all(processes.map(process => process.dispose()));
     await rm(scratch, { recursive: true, force: true });

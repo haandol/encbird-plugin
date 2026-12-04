@@ -10,7 +10,7 @@ import { repoRoot } from './helpers.mjs';
 const contracts = await loadContracts(repoRoot);
 const cases = buildCases(await readJSON(repoRoot, 'plugins/encbird/contracts/serialization-samples.json'));
 const guidance = {};
-for (const file of ['SKILL.md',...cases[0].guidance]) guidance[file] = (await readScoped(repoRoot, `plugins/encbird/skills/encbird-learning/${file}`)).toString('utf8');
+for (const file of new Set(['SKILL.md',...cases.flatMap(item => item.guidance)])) guidance[file] = (await readScoped(repoRoot, `plugins/encbird/skills/encbird-learning/${file}`)).toString('utf8');
 const find = id => cases.find(item => item.id === id);
 
 function recording(testCase, extraGuidance = []) {

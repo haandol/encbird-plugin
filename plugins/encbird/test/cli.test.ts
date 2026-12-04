@@ -21,7 +21,7 @@ function run(args: string[], input: unknown, m: Awaited<ReturnType<typeof mock>>
 test('script discovery and invalid plans make no server requests', async t => {
   const m = await mock(); t.after(() => m.close());
   const list = await run(['list'], undefined, m);
-  assert.equal(list.code, 0); assert.equal(list.output.data.tools.length, 14);
+  assert.equal(list.code, 0); assert.equal(list.output.data.tools.length, 17);
   const description = await run(['describe', 'encbird_search_expressions'], undefined, m);
   assert.equal(description.output.data.inputSchema.type, 'object');
   for (const plan of [

@@ -22,7 +22,7 @@ Every configuration uses `bun` as the command with `--no-env-file` and `--config
 
 ## Tool calls
 
-[tools.ts](../plugins/encbird/src/tools.ts) validates input and sends each learning tool name and its unchanged arguments through the remote MCP transport. The bundled route metadata determines read-only classification; it does not select a REST fallback. Unsupported tools and invalid input are rejected before a request is sent. Tools that submit learning evidence also pass through the input checks in [privacy.ts](../plugins/encbird/src/privacy.ts).
+[tools.ts](../plugins/encbird/src/tools.ts) validates input and sends each learning tool name and its unchanged arguments through the remote MCP transport. The bundled route metadata determines read-only classification; it does not select a REST fallback. Unsupported tools and invalid input are rejected before a request is sent. Tools that submit learning evidence or a brief pack situation also pass through the input checks in [privacy.ts](../plugins/encbird/src/privacy.ts).
 
 The following sequence shows a learning tool call after the account connection is established. EncBird API is represented only by its public request and response boundary.
 

@@ -5,6 +5,7 @@ import { uncertainOutcome, SafeError } from './errors.js';
 import type { Auth } from './auth.js';
 import { filterExternalInput } from './privacy.js';
 import { validateCandidateEvidence } from './candidates.js';
+import { toolError } from './api-errors.js';
 
 const routes: Record<string, { method: 'GET' | 'POST'; path: string; query?: string[]; pathArguments?: Record<string, string> }> = {
   encbird_get_context: { method: 'GET', path: '/context' },
@@ -19,6 +20,9 @@ const routes: Record<string, { method: 'GET' | 'POST'; path: string; query?: str
   encbird_list_freechat_scenarios: { method: 'GET', path: '/freechat-scenarios' },
   encbird_submit_memory_candidates: { method: 'POST', path: '/memory-candidates' },
   encbird_get_memory_candidate_status: { method: 'GET', path: '/memory-candidates/{id}', pathArguments: { id: 'candidateId' } },
+  encbird_preview_brief_pack: { method: 'GET', path: '/brief-packs/preview' },
+  encbird_request_brief_pack: { method: 'POST', path: '/brief-packs' },
+  encbird_get_brief_pack: { method: 'GET', path: '/brief-packs/{id}', pathArguments: { id: 'briefPackId' } },
 };
 export const localTools: Tool[] = [
   { name: 'encbird_connect', description: 'Start EncBird browser sign-in or check its progress. Never supply tokens. Call again after completing browser sign-in.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
@@ -42,7 +46,7 @@ export class LearningTools {
     }
     this.tools = contract.status === 'backend-aligned' ? contract.tools : [];
     this.routes = contract.routes ?? {};
-    if (contract.status === 'backend-aligned' && (contract.contractVersion !== '3.2.0' || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
+    if (contract.status === 'backend-aligned' && (contract.contractVersion !== '3.4.0' || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
       throw new SafeError('INVALID_CONTRACT', 'The bundled learning contract is incomplete or incompatible. Ask the local operator to reinstall a compatible plugin before retrying; do not patch the contract manually.');
     }
     for (const tool of this.tools) {
@@ -77,7 +81,9 @@ export class LearningTools {
       const id = input[argument];
       if (typeof id !== 'string' || !id || ['.', '..'].includes(id)) throw new SafeError('INVALID_ARGUMENTS', 'The resource identifier is empty or a path traversal segment. Use the identifier returned by the matching EncBird list or submission tool before calling again. This call sent no request.');
     }
-    const result = await auth.callLearningTool(name, input);
+    let result: Record<string, unknown>;
+    try { result = await auth.callLearningTool(name, input); }
+    catch (error) { throw toolError(name, error); }
     if (!this.outputValidators.get(name)!(result)) throw new SafeError('INVALID_RESPONSE', `EncBird returned data that does not match the installed output schema. Ask the operator to align plugin and service versions before retrying. ${uncertainOutcome}`);
     if (name === 'encbird_get_expression' && input.includeQuizAvailability === true &&
         !Object.hasOwn(result.data as object, 'quizAvailability')) {

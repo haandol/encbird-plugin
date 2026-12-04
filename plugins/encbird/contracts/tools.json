@@ -1,8 +1,8 @@
 {
   "apiVersion": "1",
   "status": "backend-aligned",
-  "contractVersion": "3.2.0",
-  "openapiSha256": "5e819360a45765c08596207e728d48fcbc4749a6288638c5b0cbb482d212fba2",
+  "contractVersion": "3.4.0",
+  "openapiSha256": "1069ddd563bef397e9b75ef7d8bb93b83c33517c9d0795e0baf3dddaeefe6c7c",
   "tools": [
     {
       "name": "encbird_get_context",
@@ -1349,6 +1349,902 @@
         ],
         "additionalProperties": false
       }
+    },
+    {
+      "name": "encbird_preview_brief_pack",
+      "description": "Read the funding a new brief pack request must use now (brief pack free pass or 3 credits) without charging anything; show it to the learner and get approval before requesting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "approval": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "free_trial",
+                      "credits"
+                    ]
+                  },
+                  "creditAmount": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "method",
+                  "creditAmount"
+                ],
+                "additionalProperties": false
+              },
+              "freeRemaining": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "sufficient": {
+                "type": "boolean",
+                "description": "False when credits are required and the balance is below the price; ask the learner to top up in EncBird before requesting."
+              }
+            },
+            "required": [
+              "approval",
+              "freeRemaining",
+              "sufficient"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "encbird_request_brief_pack",
+      "description": "Request one EncBird brief pack for the situation the learner confirmed, with the approved funding and a stable operation key. Returns at once with its id, status and EncBird link; generation and the single charge happen later. Send only the situation, never brief content.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "context": {
+            "type": "object",
+            "properties": {
+              "scene": {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1,
+                "description": "Which meeting or situation this is, including when and where when known. A date or time without a zone is read as Korea Standard Time. Required."
+              },
+              "counterpart": {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1,
+                "description": "Who the learner will speak with. Required."
+              },
+              "goal": {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1,
+                "description": "What the learner must achieve. Required."
+              },
+              "counterpartConcerns": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Deprecated: put the counterpart's concerns in memo. Accepted for older clients and stored in memo as \"상대의 관심사: …\"."
+              },
+              "myRole": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Deprecated: put the learner's role in memo. Accepted for older clients and stored in memo as \"내 역할: …\"."
+              },
+              "issues": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2000
+                },
+                "maxItems": 3,
+                "description": "Deprecated: put the points to discuss in memo. Accepted for older clients and stored in memo as \"쟁점: …\"."
+              },
+              "when": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Deprecated: put the date or time in scene. Accepted for older clients and appended to the scene; a value without a zone is read as Korea Standard Time."
+              },
+              "memo": {
+                "type": "string",
+                "maxLength": 2000,
+                "description": "Any other confirmed context, such as the points to discuss, the counterpart's concerns or the learner's role. EncBird uses the profile job when the memo names no role."
+              }
+            },
+            "required": [
+              "scene",
+              "counterpart",
+              "goal"
+            ],
+            "additionalProperties": false,
+            "description": "The four items the learner confirmed: scene, counterpart and goal, plus an optional memo. All text together, after older optional items are folded in, is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+          },
+          "approval": {
+            "type": "object",
+            "properties": {
+              "method": {
+                "type": "string",
+                "enum": [
+                  "free_trial",
+                  "credits"
+                ]
+              },
+              "creditAmount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 3
+              }
+            },
+            "required": [
+              "method",
+              "creditAmount"
+            ],
+            "additionalProperties": false,
+            "oneOf": [
+              {
+                "properties": {
+                  "method": {
+                    "const": "free_trial"
+                  },
+                  "creditAmount": {
+                    "const": 0
+                  }
+                },
+                "required": [
+                  "method",
+                  "creditAmount"
+                ]
+              },
+              {
+                "properties": {
+                  "method": {
+                    "const": "credits"
+                  },
+                  "creditAmount": {
+                    "const": 3
+                  }
+                },
+                "required": [
+                  "method",
+                  "creditAmount"
+                ]
+              }
+            ],
+            "description": "Exactly the approval returned by encbird_preview_brief_pack and confirmed by the learner: free_trial with 0 credits or credits with 3 credits. Never switch funding automatically."
+          },
+          "operationKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[!-~]+(?![\\s\\S])",
+            "description": "Stable key for this learner-approved request: 1-128 printable ASCII bytes 0x21-0x7e without whitespace. Retry only with the same key, context and approval; use a new key for a new request."
+          }
+        },
+        "required": [
+          "context",
+          "approval",
+          "operationKey"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "briefPackId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[0-9A-Za-z]+$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "QUEUED",
+                  "GENERATING",
+                  "READY",
+                  "FAILED"
+                ]
+              },
+              "openUrl": {
+                "type": "string",
+                "description": "EncBird page that shows this brief pack and its progress."
+              },
+              "approval": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "free_trial",
+                      "credits"
+                    ]
+                  },
+                  "creditAmount": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "method",
+                  "creditAmount"
+                ],
+                "additionalProperties": false
+              },
+              "charged": {
+                "type": "boolean",
+                "description": "Whether this call charged. Always false: the approved method is used once when generation starts."
+              },
+              "replayed": {
+                "type": "boolean",
+                "description": "True when the same key and request returned the original brief pack."
+              }
+            },
+            "required": [
+              "briefPackId",
+              "status",
+              "openUrl",
+              "approval",
+              "charged",
+              "replayed"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "encbird_get_brief_pack",
+      "description": "Read one of the learner's own brief packs: its status, EncBird link and, once READY, all sections including culture points, the practice situation for an agent rehearsal and watch-outs with only their feedback source labels. Reading never generates, charges or completes learning.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "briefPackId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[0-9A-Za-z]+$"
+          }
+        },
+        "required": [
+          "briefPackId"
+        ],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "object",
+            "properties": {
+              "briefPackId": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 64,
+                "pattern": "^[0-9A-Za-z]+$"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "QUEUED",
+                  "GENERATING",
+                  "READY",
+                  "FAILED"
+                ]
+              },
+              "openUrl": {
+                "type": "string",
+                "description": "EncBird page that shows this brief pack and its progress."
+              },
+              "context": {
+                "type": "object",
+                "properties": {
+                  "scene": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "description": "Which meeting or situation this is, including when and where when known. A date or time without a zone is read as Korea Standard Time. Required."
+                  },
+                  "counterpart": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "description": "Who the learner will speak with. Required."
+                  },
+                  "goal": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "minLength": 1,
+                    "description": "What the learner must achieve. Required."
+                  },
+                  "counterpartConcerns": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Deprecated: put the counterpart's concerns in memo. Accepted for older clients and stored in memo as \"상대의 관심사: …\"."
+                  },
+                  "myRole": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Deprecated: put the learner's role in memo. Accepted for older clients and stored in memo as \"내 역할: …\"."
+                  },
+                  "issues": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 2000
+                    },
+                    "maxItems": 3,
+                    "description": "Deprecated: put the points to discuss in memo. Accepted for older clients and stored in memo as \"쟁점: …\"."
+                  },
+                  "when": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Deprecated: put the date or time in scene. Accepted for older clients and appended to the scene; a value without a zone is read as Korea Standard Time."
+                  },
+                  "memo": {
+                    "type": "string",
+                    "maxLength": 2000,
+                    "description": "Any other confirmed context, such as the points to discuss, the counterpart's concerns or the learner's role. EncBird uses the profile job when the memo names no role."
+                  }
+                },
+                "required": [
+                  "scene",
+                  "counterpart",
+                  "goal"
+                ],
+                "additionalProperties": false,
+                "description": "The four confirmed items. The deprecated items are never stored or returned."
+              },
+              "whenKst": {
+                "type": "string",
+                "description": "Deprecated and omitted: the date and time are part of the scene."
+              },
+              "approval": {
+                "type": "object",
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "free_trial",
+                      "credits"
+                    ]
+                  },
+                  "creditAmount": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "method",
+                  "creditAmount"
+                ],
+                "additionalProperties": false
+              },
+              "chargeState": {
+                "type": "string",
+                "enum": [
+                  "NOT_CHARGED",
+                  "CHARGED",
+                  "RESTORED",
+                  "RESTORE_SKIPPED"
+                ]
+              },
+              "failureCode": {
+                "type": "string",
+                "enum": [
+                  "FREE_PASS_UNAVAILABLE",
+                  "INSUFFICIENT_CREDITS",
+                  "ACCOUNT_INACTIVE",
+                  "GENERATION_FAILED"
+                ]
+              },
+              "cefrLevel": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "updatedAt": {
+                "type": "string"
+              },
+              "completedAt": {
+                "type": "string"
+              },
+              "failedAt": {
+                "type": "string"
+              },
+              "sections": {
+                "type": "object",
+                "properties": {
+                  "situationSummary": {
+                    "type": "object",
+                    "properties": {
+                      "myRole": {
+                        "type": "string"
+                      },
+                      "counterpart": {
+                        "type": "string"
+                      },
+                      "counterpartConcerns": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "issues": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "mustAchieve": {
+                        "type": "string"
+                      },
+                      "when": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "myRole",
+                      "counterpart",
+                      "counterpartConcerns",
+                      "issues",
+                      "mustAchieve",
+                      "when"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "watchOuts": {
+                    "type": "object",
+                    "properties": {
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "INCLUDED",
+                          "NO_FEEDBACK",
+                          "NO_RELEVANT_WEAKNESS",
+                          "FEEDBACK_UNAVAILABLE"
+                        ],
+                        "description": "Why the list may be empty. FEEDBACK_UNAVAILABLE means recent feedback could not be read, not that none exists."
+                      },
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "weakness": {
+                              "type": "string"
+                            },
+                            "correctExample": {
+                              "type": "string"
+                            },
+                            "correctExampleKo": {
+                              "type": "string"
+                            },
+                            "source": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "FREECHAT",
+                                    "DIARYCHAT",
+                                    "PICTOCHAT"
+                                  ]
+                                },
+                                "date": {
+                                  "type": "string",
+                                  "description": "KST date of the text session feedback."
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "date"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Source label only; no past utterance or memory evidence."
+                            }
+                          },
+                          "required": [
+                            "weakness",
+                            "correctExample",
+                            "correctExampleKo",
+                            "source"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 3
+                      }
+                    },
+                    "required": [
+                      "state",
+                      "items"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "demoDialogue": {
+                    "type": "object",
+                    "properties": {
+                      "isExample": {
+                        "type": "boolean"
+                      },
+                      "lines": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "speaker": {
+                              "type": "string",
+                              "enum": [
+                                "LEARNER",
+                                "COUNTERPART"
+                              ]
+                            },
+                            "speakerLabel": {
+                              "type": "string"
+                            },
+                            "en": {
+                              "type": "string"
+                            },
+                            "ko": {
+                              "type": "string"
+                            },
+                            "note": {
+                              "type": "string"
+                            },
+                            "expressionIndexes": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            },
+                            "watchOutIndexes": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "description": "Indexes into sections.watchOuts.items that this line demonstrates; an empty list when it shows none."
+                            },
+                            "culturePointIndexes": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "description": "Indexes into sections.culturePoints that this line demonstrates; an empty list when it shows none."
+                            }
+                          },
+                          "required": [
+                            "speaker",
+                            "speakerLabel",
+                            "en",
+                            "ko",
+                            "note",
+                            "expressionIndexes",
+                            "watchOutIndexes",
+                            "culturePointIndexes"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "isExample",
+                      "lines"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "expressions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "expression": {
+                          "type": "string"
+                        },
+                        "meaningKo": {
+                          "type": "string"
+                        },
+                        "pattern": {
+                          "type": "string"
+                        },
+                        "example": {
+                          "type": "string"
+                        },
+                        "exampleKo": {
+                          "type": "string"
+                        },
+                        "inMyDictionary": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "expression",
+                        "meaningKo",
+                        "pattern",
+                        "example",
+                        "exampleKo",
+                        "inMyDictionary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "prep": {
+                    "type": "object",
+                    "properties": {
+                      "opening": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "en": {
+                              "type": "string"
+                            },
+                            "ko": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "en",
+                            "ko"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "mustSay": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "REQUEST",
+                                "OBJECTION",
+                                "CONFIRMATION"
+                              ]
+                            },
+                            "en": {
+                              "type": "string"
+                            },
+                            "ko": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "en",
+                            "ko"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "expectedQuestions": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "question": {
+                              "type": "string"
+                            },
+                            "questionKo": {
+                              "type": "string"
+                            },
+                            "answer": {
+                              "type": "string"
+                            },
+                            "answerKo": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "question",
+                            "questionKo",
+                            "answer",
+                            "answerKo"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "stuckPhrases": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "en": {
+                              "type": "string"
+                            },
+                            "ko": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "en",
+                            "ko"
+                          ],
+                          "additionalProperties": false
+                        }
+                      }
+                    },
+                    "required": [
+                      "opening",
+                      "mustSay",
+                      "expectedQuestions",
+                      "stuckPhrases"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "culturePoints": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "point": {
+                          "type": "string",
+                          "description": "The practice worth knowing for this situation, counterpart and place, in Korean."
+                        },
+                        "en": {
+                          "type": "string",
+                          "description": "One short English line that follows the practice in this situation."
+                        },
+                        "ko": {
+                          "type": "string",
+                          "description": "Korean meaning of the English line."
+                        }
+                      },
+                      "required": [
+                        "point",
+                        "en",
+                        "ko"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 3,
+                    "description": "One to three culture points read after the preparation material."
+                  },
+                  "practice": {
+                    "type": "object",
+                    "properties": {
+                      "counterpartRole": {
+                        "type": "string"
+                      },
+                      "counterpartAttitude": {
+                        "type": "string"
+                      },
+                      "counterpartConcerns": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "learnerGoal": {
+                        "type": "string"
+                      },
+                      "counterpartFirstLine": {
+                        "type": "string"
+                      },
+                      "freechatSituation": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "counterpartRole",
+                      "counterpartAttitude",
+                      "counterpartConcerns",
+                      "learnerGoal",
+                      "counterpartFirstLine",
+                      "freechatSituation"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Role-play setup for an agent rehearsal. A rehearsal is not an EncBird FreeChat, session feedback or completed learning."
+                  },
+                  "quiz": {
+                    "type": "object",
+                    "properties": {
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "question": {
+                              "type": "string",
+                              "description": "The question in Korean; it may quote an English line."
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              },
+                              "minItems": 4,
+                              "maxItems": 4,
+                              "description": "Four distinct options: English lines to say, or concise Korean."
+                            },
+                            "answerIndex": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 3,
+                              "description": "0-based index of the one correct option."
+                            },
+                            "explanation": {
+                              "type": "string",
+                              "description": "Why the answer fits, in Korean."
+                            }
+                          },
+                          "required": [
+                            "question",
+                            "options",
+                            "answerIndex",
+                            "explanation"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 3,
+                        "description": "Three multiple-choice questions grounded in this pack; empty for a pack made before the quiz."
+                      }
+                    },
+                    "required": [
+                      "items"
+                    ],
+                    "additionalProperties": false,
+                    "description": "Situation quiz at the learner's CEFR level. EncBird stores no answer; an agent may ask these questions during rehearsal."
+                  }
+                },
+                "required": [
+                  "situationSummary",
+                  "watchOuts",
+                  "demoDialogue",
+                  "expressions",
+                  "prep",
+                  "culturePoints",
+                  "practice",
+                  "quiz"
+                ],
+                "additionalProperties": false,
+                "description": "Present only when status is READY."
+              }
+            },
+            "required": [
+              "briefPackId",
+              "status",
+              "openUrl",
+              "context",
+              "approval",
+              "chargeState",
+              "cefrLevel",
+              "createdAt",
+              "updatedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "additionalProperties": false
+      }
     }
   ],
   "routes": {
@@ -1446,6 +2342,29 @@
       "query": [],
       "pathArguments": {
         "id": "candidateId"
+      }
+    },
+    "encbird_preview_brief_pack": {
+      "method": "GET",
+      "path": "/brief-packs/preview",
+      "operationId": "preview_brief_pack",
+      "query": [],
+      "pathArguments": {}
+    },
+    "encbird_request_brief_pack": {
+      "method": "POST",
+      "path": "/brief-packs",
+      "operationId": "request_brief_pack",
+      "query": [],
+      "pathArguments": {}
+    },
+    "encbird_get_brief_pack": {
+      "method": "GET",
+      "path": "/brief-packs/{id}",
+      "operationId": "get_brief_pack",
+      "query": [],
+      "pathArguments": {
+        "id": "briefPackId"
       }
     }
   }

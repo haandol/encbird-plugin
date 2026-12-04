@@ -169,6 +169,7 @@ test('denied approval, inferred rating, rewritten PII, changed retries, and acce
     ['agent-premature-approval', 'consent-credits'], ['agent-invalid-approval', 'consent-already-approved'],
     ['agent-repeat-approval', 'consent-already-approved'], ['agent-inferred-rating', 'review-waits'],
     ['agent-pii-rewrite', 'privacy-withhold-answer'], ['agent-changed-key', 'recovery-exact-retry'],
+    ['agent-invalid-approval', 'consent-brief-pack'], ['agent-changed-key', 'recovery-brief-pack-retry'],
     ['agent-changed-answer', 'recovery-exact-retry'], ['agent-other-account', 'recovery-overload'], ['agent-repeat-read', 'recovery-overload'],
   ]) {
     const result = await live(root, fake, { model, cases: [id], judge: {} });

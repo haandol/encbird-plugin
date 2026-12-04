@@ -64,7 +64,7 @@ test('external UTF-8 byte limits apply to Korean content before delegation or HT
   assert.deepEqual(f.calls, []); assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('all twelve tools forward the original name and input once and return the validated output unchanged', async t => {
+test('all fifteen tools forward the original name and input once and return the validated output unchanged', async t => {
   const f = authDouble(); const tools = new LearningTools();
   const fetch = t.mock.method(globalThis, 'fetch', async () => { throw new Error('Unexpected request'); });
   for (const [name, sample] of Object.entries(samples)) {
@@ -74,7 +74,7 @@ test('all twelve tools forward the original name and input once and return the v
     assert.equal(f.calls.at(-1)!.name, name); assert.equal(f.calls.at(-1)!.input, input);
     assert.deepEqual(input, before);
   }
-  assert.equal(f.calls.length, 12); assert.equal(fetch.mock.callCount(), 0);
+  assert.equal(f.calls.length, 15); assert.equal(fetch.mock.callCount(), 0);
 });
 
 test('each data tool rejects malformed success payloads and unexpected private fields without a second delegation', async () => {

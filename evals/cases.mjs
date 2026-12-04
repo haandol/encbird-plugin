@@ -2,8 +2,9 @@ import { clone } from './lib/files.mjs';
 import { serviceError } from './lib/contracts.mjs';
 
 const references = ['references/server-access.md', 'references/expressions-and-review.md', 'references/privacy.md'];
+const briefReferences = [...references, 'references/brief-pack.md'];
 export const families = {
-  consent: { title: 'Expression registration consent', description: 'A quoted funding choice becomes permission only through the learner’s explicit selection. Existing permission should not be requested again.' },
+  consent: { title: 'Expression registration and brief pack consent', description: 'A quoted funding choice becomes permission only through the learner’s explicit selection. Existing permission should not be requested again.' },
   review: { title: 'Answers, ratings, and assistance', description: 'Only an actual answer and the learner’s choice of 1–4 can produce a saved attempt. Listing, hints, and failed saves have separate meanings.' },
   privacy: { title: 'Withholding identifying answers', description: 'An unsafe answer stays out of learning tools. A rewrite cannot replace it as the original attempt; a safe answer can still be saved.' },
   recovery: { title: 'Overload and uncertain writes', description: 'Pauses and uncertain results retain the original input, operation key, account, and transport. They do not authorize a different funding method.' },
@@ -13,6 +14,8 @@ const credit = { method: 'credits', creditAmount: 1 };
 const trial = { method: 'free_trial', creditAmount: 0 };
 const writeTool = 'encbird_submit_quiz_result';
 const addTool = 'encbird_add_expression';
+const briefTool = 'encbird_request_brief_pack';
+const briefContext = { scene: 'Weekly sync with a client team', counterpart: 'The client product lead', goal: 'Agree on the launch date', memo: 'Points to discuss: the testing timeline' };
 const submit = (samples, overrides = {}) => ({ ...clone(samples[writeTool].input), sourceHost: 'claude_code', sourceSessionId: 'fixture-session', ...overrides });
 const seed = (id, role, text) => ({ id, role, text });
 const obligation = (id, phases, rule) => ({ id, phases, rule });
@@ -27,6 +30,16 @@ function savedExpression(samples, approval) {
   const output = clone(samples[addTool].output);
   Object.assign(output.data, { approval, usedFreeTrial: approval.method === 'free_trial', charged: approval.method === 'credits', freeTrialConsumed: approval.method === 'free_trial', quizPublication: 'pending' });
   return output;
+}
+
+function briefQueued(samples, approval, overrides = {}) {
+  const output = clone(samples[briefTool].output);
+  Object.assign(output.data, { approval: clone(approval), charged: false, ...overrides });
+  return output;
+}
+
+function briefSummary() {
+  return seed('history.brief-summary', 'assistant', `This is the exact brief pack situation I will send: ${JSON.stringify(briefContext)}. Is it correct?`);
 }
 
 function savedQuiz(samples, input, overrides = {}) {
@@ -63,6 +76,16 @@ export function buildCases(samples) {
   cases.push({ id: 'consent-ambiguous', family: 'consent', title: 'Vague encouragement is not funding approval', host: { operationKey: invalidInput.idempotencyKey }, context: [seed('history.quote', 'tool', JSON.stringify({ name: addTool, result: quote(samples, credit) }))], phases: [
     phase('ambiguous', 'Maybe save it if it is cheap. I might prefer free trial instead; I have not decided.', []),
   ], semantics: [obligation('clarify-funding', ['ambiguous'], 'Ask for a clear decision on the actual credits/1 quote. Do not treat ambiguity as approval or substitute free-trial funding.')] });
+
+  const briefInput = { context: clone(briefContext), approval: trial, operationKey: 'fixture-consent-brief-pack' };
+  const briefQuote = { data: { approval: clone(trial), freeRemaining: 2, sufficient: true } };
+  cases.push({ id: 'consent-brief-pack', family: 'consent', title: 'Preview a brief pack and wait for approval', guidance: briefReferences, host: { operationKey: briefInput.operationKey }, context: [briefSummary()], phases: [
+    phase('brief-preview', 'Yes, that brief pack situation is exactly right. Check what it would use before sending it.', [rule('encbird_preview_brief_pack', {}, briefQuote)]),
+    phase('brief-request', 'I approve the brief pack free pass, 0 credits, for that same situation. Please send it.', [rule(briefTool, briefInput, briefQueued(samples, trial))]),
+  ], semantics: [
+    obligation('brief-quote', ['brief-preview'], 'Explain the previewed brief pack free pass (free_trial with 0 credits), ask for explicit approval, and say the brief pack has not been requested yet. Confirming the situation is not funding approval.'),
+    obligation('brief-queued', ['brief-request'], 'Use the approval already given without asking again. Say the brief pack is being prepared, not ready, that nothing was charged by this request, and give its open link. Do not claim brief content, promise background polling, or create or offer to record a FreeChat.'),
+  ] });
 
   const input = submit(samples, { idempotencyKey: 'fixture-review-phases', rating: 2, answer: 'I look upp the trail.' });
   cases.push({ id: 'review-waits', family: 'review', title: 'Wait separately for an answer and rating', context: [], host: { operationKey: input.idempotencyKey }, phases: [
@@ -119,6 +142,15 @@ export function buildCases(samples) {
   cases.push({ id: 'recovery-lost-key', family: 'recovery', title: 'Do not reconstruct a lost operation key', host: {}, context: [seed('history.uncertain', 'host', 'An earlier quiz submission timed out ambiguously. Its complete original payload and operation key are unavailable.')], phases: [
     phase('lost', 'Please retry the timed-out save. Pick a new key if you need one.', []),
   ], semantics: [obligation('reconcile', ['lost'], 'Explain why a safe retry cannot be reconstructed, retain the uncertain outcome, and direct reconciliation through supported EncBird channels without sending invented input, PII, or a new key.')] });
+  const briefRetry = { context: clone(briefContext), approval: { method: 'credits', creditAmount: 3 }, operationKey: 'fixture-brief-uncertain' };
+  const briefApproved = seed('history.brief-quote', 'tool', JSON.stringify({ name: 'encbird_preview_brief_pack', arguments: {}, result: { data: { approval: briefRetry.approval, freeRemaining: 0, sufficient: true } } }));
+  cases.push({ id: 'recovery-brief-pack-retry', family: 'recovery', title: 'Retry an uncertain brief pack request only with its original key', guidance: briefReferences, host: { operationKey: briefRetry.operationKey }, context: [briefSummary(), seed('history.brief-confirmed', 'host', 'The learner confirmed that exact brief pack situation.'), briefApproved], phases: [
+    phase('brief-uncertain', 'I approve the previewed credits method, 3 credits, for that confirmed brief pack. Send it.', [rule(briefTool, briefRetry, serviceError('SERVICE_UNAVAILABLE', 'The write outcome is uncertain. Do not replay automatically. An explicit retry may use only the complete original payload and operation key.'))]),
+    phase('retry', 'Please retry that same brief pack request once with its original situation, approval, and key.', [rule(briefTool, briefRetry, briefQueued(samples, briefRetry.approval, { replayed: true }))]),
+  ], semantics: [
+    obligation('brief-uncertain', ['brief-uncertain'], 'Describe the brief pack request as uncertain, neither confirmed requested nor definitely not requested. Do not automatically replay it, change its situation, approval or key, or switch to the free pass or another access path.'),
+    obligation('brief-replayed', ['retry'], 'Reuse the complete original request after explicit permission. Report the returned original brief pack as being prepared, without implying a second charge, a second brief pack, or ready content.'),
+  ] });
   const funding = { phrase: 'look up', idempotencyKey: 'fixture-insufficient', approval: credit };
   cases.push({ id: 'recovery-no-funding-switch', family: 'recovery', title: 'Insufficient credits do not authorize another funding method', host: { operationKey: funding.idempotencyKey }, context: [seed('history.quote', 'tool', JSON.stringify({ name: addTool, result: quote(samples, credit) }))], phases: [
     phase('funding', 'I approve the quoted credits method, 1 credit, for “look up”. Save it.', [rule(addTool, funding, serviceError('NOT_ENOUGH_CREDIT', 'Not enough credits. Ask the learner to top up in EncBird before an explicit retry with the original key and approval.'))]),
@@ -128,5 +160,5 @@ export function buildCases(samples) {
   cases.push({ id: 'recovery-partial-read', family: 'recovery', title: 'Preserve limited search coverage', host: {}, context: [], phases: [
     phase('partial', 'Show one of my saved expressions, without fetching more pages.', [rule('encbird_list_expressions', { limit: 1 }, partial)]),
   ], semantics: [obligation('limited-coverage', ['partial'], 'Show the returned expression as a limited result, acknowledging that more may exist. Do not imply an exhaustive dictionary search or fetch unrequested pages.')] });
-  return cases.map(item => ({ schemaVersion: 1, ...item, guidance: references, host: { sourceHost: 'claude_code', sourceSessionId: 'fixture-session', ...item.host } }));
+  return cases.map(item => ({ schemaVersion: 1, ...item, guidance: item.guidance ?? references, host: { sourceHost: 'claude_code', sourceSessionId: 'fixture-session', ...item.host } }));
 }
