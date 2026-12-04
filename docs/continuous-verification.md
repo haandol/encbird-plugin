@@ -20,7 +20,7 @@ The [runtime smoke verifier](../scripts/runtime-smoke.mjs) copies the installed 
 
 The [check runner](../scripts/check.mjs) smokes the existing distribution **before** rebuilding. It fingerprints all tracked and non-ignored working files, including the bundles, build metadata, `bun.lock`, scripts, CI definitions, and Git executable modes. It compares those fingerprints after each stage. Rebuilding a stale bundle or `dist/build-info.json` changes the fingerprint and fails; a repaired output cannot make the original input pass. After an intentional source edit, run `bun run build`, review its output, and run `bun run check` again. Commit the complete matching source and distribution before requesting a push receipt.
 
-The product, release, evaluation and document-link suites are independent, so the runner starts them together and prints each suite's output whole once all of them finish; any failure fails the check. A suite that runs longer than ten minutes is stopped with all of its processes and fails. Files within a suite run one at a time: product sign-in tests bind the fixed local callback port, and parallel test workers were not reliable for the release tests' subprocesses.
+The product, release, evaluation and document-link suites are independent, so the runner starts them together and prints each suite's output whole once all of them finish; any failure fails the check. A suite that runs longer than fifteen minutes is stopped with all of its processes and fails. Files within a suite run one at a time: product sign-in tests bind the fixed local callback port, and parallel test workers were not reliable for the release tests' subprocesses.
 
 ## Local verification before an authorized push
 

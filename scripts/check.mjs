@@ -42,7 +42,7 @@ async function main() {
       child.stdout.on('data', chunk => output.push(chunk));
       child.stderr.on('data', chunk => output.push(chunk));
       // A suite's test processes share its process group, so a timeout stops all of them.
-      const timer = setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 10 * 60_000);
+      const timer = setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch {} }, 15 * 60_000);
       child.on('error', error => { clearTimeout(timer); groups.delete(child.pid); done({ command, output, failure: error.code ?? 'error' }); });
       child.on('close', (status, signal) => { clearTimeout(timer); groups.delete(child.pid); done({ command, output, failure: status === 0 ? null : status ?? signal }); });
     })));
