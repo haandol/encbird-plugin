@@ -29,7 +29,7 @@ release_commit=$(git rev-parse HEAD)
 bun run release:prepare -- "$release_version" "$release_commit" /tmp/release-notes.md
 ```
 
-Preparation runs the complete checks without publication credentials. It requires clean committed source and stops if a fresh build changes tracked files. Rebuild and commit those changes before trying again. The package retains the marketplace and `plugins/encbird` installation layout, including runtime bundles, skills, contracts and license files. Relative file targets in the packaged Markdown must exist in that package. Git metadata, development sources, tests, dependencies and environment files are excluded.
+Preparation runs the complete checks without publication credentials, unless a `bun run check:push` receipt already matches the same commit, tree, source fingerprint and Bun version; then it reuses that result instead of repeating it. Run `check:push` once for the release commit and prepare from it. It requires clean committed source and stops if a fresh build changes tracked files. Rebuild and commit those changes before trying again. The package retains the marketplace and `plugins/encbird` installation layout, including runtime bundles, skills, contracts and license files. Relative file targets in the packaged Markdown must exist in that package. Git metadata, development sources, tests, dependencies and environment files are excluded.
 
 Outputs are kept under `.release/VERSION/COMMIT/`. Keep the ZIP, manifest, checksums and generated release notes together. Record the ZIP SHA-256 printed by preparation. The public source tag must be annotated and point to that exact versioned commit; conflicting tags are never replaced.
 

@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
-import { publicationCredentialNames } from '../check-source.mjs';
+import { committedState, publicationCredentialNames, receiptPath, writeReceipt } from '../check-source.mjs';
 
 const scripts = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const inside = spawnSync('sh', [join(scripts, 'require-container.sh')]).status === 0;
@@ -229,6 +229,17 @@ containerTest('prepare is deterministic, source-bound, credential-free, and leav
   assert.equal((await json(join(f.root, 'package.json'))).version, '0.1.0');
   assert.equal((await json(join(f.root, 'plugins/encbird/contracts/tools.json'))).contractVersion, '3.1.0');
   assert.equal((await json(join(f.root, '.check-env.json'))).home, process.env.HOME);
+});
+
+containerTest('prepare reuses only a check:push receipt for the same source and Bun version', async t => {
+  const f = await fixture(t, { prepare: false, checkCode: "throw Error('full check repeated');" });
+  await writeReceipt(f.root, committedState(f.root, f.commit));
+  assert.match(f.prepare().stdout, /Reusing the check:push receipt/);
+  const path = receiptPath(f.root, f.commit); const receipt = await json(path);
+  await writeFile(path, JSON.stringify({ ...receipt, bun: '0.0.0' }));
+  assert.match(f.prepare(false).stderr, /full check repeated/);
+  await writeFile(path, JSON.stringify({ ...receipt, sourceSha256: '0'.repeat(64) }));
+  assert.match(f.prepare(false).stderr, /full check repeated/);
 });
 
 containerTest('prepare rejects dirty, stale HEAD, empty notes, version drift, and changed build outputs', async t => {

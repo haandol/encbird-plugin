@@ -47,7 +47,7 @@ async function main() {
   validateOrigin();
   if (git('rev-parse', `${commit}^{commit}`) !== commit) throw new Error('COMMIT_SHA must identify the exact source commit.');
   const { assertVersions } = await import('./lib/version.mjs');
-  const { verificationEnvironment } = await import('./check-source.mjs');
+  const { verificationEnvironment, verifyReceipt } = await import('./check-source.mjs');
   const scratch = await mkdtemp(join(tmpdir(), 'encbird-release-'));
   try {
     archive('versions', root, version, commit, scratch);
@@ -61,10 +61,16 @@ async function main() {
     if (await assertVersions(root) !== version) throw new Error('Working tree version differs.');
     const notes = resolve(argument);
     if (!(await readFile(notes, 'utf8')).trim()) throw new Error('Reviewed release notes must not be empty.');
-    // Build code receives the same token-free, isolated environment as local verification.
-    const isolated = await verificationEnvironment();
-    try { execFileSync('bun', ['run', 'check'], { cwd: root, env: isolated.env, stdio: 'inherit' }); }
-    finally { await isolated.cleanup(); }
+    // A check:push receipt for this exact source and Bun version already covers the full check.
+    const receipt = await verifyReceipt(root).catch(() => null);
+    if (receipt?.bun === Bun.version) {
+      console.log(`Reusing the check:push receipt for ${commit} from ${receipt.checkedAt}; the full check is not repeated.`);
+    } else {
+      // Build code receives the same token-free, isolated environment as local verification.
+      const isolated = await verificationEnvironment();
+      try { execFileSync('bun', ['run', 'check'], { cwd: root, env: isolated.env, stdio: 'inherit' }); }
+      finally { await isolated.cleanup(); }
+    }
     cleanHead(commit, version);
     if (await assertVersions(root) !== version) throw new Error('Build changed the product version.');
     const checksum = archive('create', root, version, commit, notes);
