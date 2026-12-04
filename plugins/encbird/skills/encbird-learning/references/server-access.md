@@ -1,12 +1,10 @@
 # Server access
 
-Keep using the already-connected access path. Prefer the host's installed MCP tools for interactive learning and small reads when that connection is available. Choose `scripts/encbird.mjs` from this skill deliberately for a shell workflow or when host MCP tools are unavailable; do not switch a connected learner to the runner just because a shell or read plan is available.
-
-The runner calls the same runtime as MCP, including authentication, input/output validation, privacy filtering, request pacing, and safe errors. Learning calls use the configured remote `/mcp` endpoint; configuration, sign-in and connection cleanup stay in the shared runtime. It does not accept arbitrary URLs or bearer tokens. Keep using the installed tools or runner when the transport changes; do not recreate its login or HTTP flow.
+Choose `scripts/encbird.mjs` from this skill only as the skill's access rule describes: deliberately, for a shell workflow or when host MCP tools are unavailable. The runner calls the same runtime as MCP, including authentication, input/output validation, privacy filtering, request pacing, and safe errors. It uses the configured remote `/mcp` endpoint and does not accept arbitrary URLs or bearer tokens. Keep using the installed tools or runner when the transport changes; do not recreate its login or HTTP flow.
 
 ## Connection and credentials
 
-For MCP, `encbird_connect` starts browser sign-in and returns `authentication_pending`. Ask the learner to finish signing in, then call connect once to check for `connected`. Do not repeatedly poll while waiting for the learner. Never request or read a token, callback URL, authorization code, or credential file.
+For MCP, `encbird_connect` starts browser sign-in and returns `authentication_pending`. Ask the learner to finish signing in, then call connect once to check for `connected`. Never request or read a token, callback URL, authorization code, or credential file.
 
 `CONNECTION_INACTIVE` requires a new connection after cleanup. On `OAUTH_INVALID_GRANT` or `reauthenticationRequired`, have the learner sign in to the same account. Cancelled or wrong-account sign-in does not complete recovery. Use the tool's returned next step for incomplete cleanup and report complete revocation only after `disconnected`. Do not delete pending credential records. Recovery does not log the learner out of other applications.
 
@@ -58,10 +56,6 @@ Single writes use `call` with the tool's exact schema after satisfying the relev
 
 ## Request controls and failures
 
-Outgoing learning HTTP requests, including MCP initialization and its acknowledgement notification, are serialized by the authentication profile's cross-process lock, spaced by at least 250 ms, and limited to 60 attempts in a rolling 60-second window. These are local client guardrails, not the service's published quota. A successful tool call normally sends three counted HTTP requests. Attempts count even if they fail or time out. Authentication and revocation have their own finite workflows and are outside this learning-request budget.
+The runtime paces learning requests per authentication profile and stores service pauses with that profile, so another script or MCP process in the same profile cannot bypass them. On HTTP 429 or 503 it returns `retryAfterSeconds` instead of sleeping or replaying the request. These are local client guardrails, not the service's published quota. Authentication and revocation have their own finite workflows outside this budget.
 
-Remote MCP HTTP 429 and 503 responses pause further learning requests for `Retry-After`, using either seconds or an HTTP date. If the header is missing or invalid, the client uses 30 seconds. The pause and recent request history are stored with the profile, so starting another script or MCP process in that same profile does not bypass them. The client returns `retryAfterSeconds` instead of replaying the request or sleeping through a long pause.
-
-Follow the skill's bounded retry rule. Do not reconnect, switch profiles, or launch parallel processes to bypass `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, or `REQUEST_THROTTLED`. For `AUTH_BUSY`, let the active operation finish before an explicit retry. Never automatically replay a write. Validate arguments or resolve approvals and conflicts before trying those operations again.
-
-`NOT_ENOUGH_CREDIT` means credits are insufficient, even if an older service sends HTTP 503. Tell the learner to top up in EncBird, honor any accompanying pause, and keep the original payload, key, and approved funding for an explicit retry. A service pause does not replace business-specific recovery instructions.
+Follow the skill's bounded retry rule. Do not reconnect, switch profiles, or launch parallel processes to bypass `RATE_LIMITED`, `SERVICE_UNAVAILABLE`, or `REQUEST_THROTTLED`. For `AUTH_BUSY`, let the active operation finish before an explicit retry. Validate arguments or resolve approvals and conflicts before trying those operations again. `NOT_ENOUGH_CREDIT` follows the recovery in [Expressions and review](expressions-and-review.md).

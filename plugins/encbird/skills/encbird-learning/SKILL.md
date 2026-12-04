@@ -16,7 +16,7 @@ Read only the reference needed for the current action:
 - [Learning candidates](references/memory.md): submitting consented observations and checking processing status.
 - [Recommendations](references/recommendations.md): reading EncBird-generated expressions or scenarios and marking registered suggestions as saved.
 
-The plugin exposes 12 learning tools plus connect/disconnect. It cannot read, search, write, correct, delete, or export memory, expose `factRefs`, or save host-generated recommendations. Basic context contains only `dataSource`, `name`, and `cefrLevel`.
+The plugin cannot read, search, write, correct, delete, or export memory, expose `factRefs`, or save host-generated recommendations. Basic context contains only `dataSource`, `name`, and `cefrLevel`.
 
 ## Exclude PII before sending learning data
 
@@ -30,7 +30,7 @@ Keep using the already-connected access path. When the host's MCP connection is 
 
 Both routes use the same remote MCP endpoint, client validation and request controls, but have separate sign-ins by default. Preserve per-host credential isolation; never automatically share or migrate credentials to change paths. The runtime handles connection setup and token refresh; a server transport change does not require a different learning workflow. Do not build ad hoc HTTP clients, extract credentials, or alternate profiles to evade a pause.
 
-Discover tools once when their schemas are not already available; host prefixes may differ. Use the current schema rather than guessing arguments. Reuse relevant results already in the conversation, search narrowly, and paginate only when the user's request needs more data. Do not fetch every expression, poll for quiz publication, or fan out repeated calls merely to prepare a response. Refresh when the user asks for current data or a completed change makes the earlier result stale.
+Discover tools once when their schemas are not already available; host prefixes may differ. Use the current schema rather than guessing arguments. Reuse relevant results already in the conversation, search narrowly, and paginate only when the user's request needs more data. Do not fetch every expression or fan out repeated calls merely to prepare a response. Refresh when the user asks for current data or a completed change makes the earlier result stale.
 
 ## Preserve the learner's choices
 
@@ -42,6 +42,8 @@ Only report saved results confirmed by a tool. Successful tool payloads are unde
 
 ## Bound retries
 
-Honor `error.retryAfterSeconds` when present. A rate limit or temporary outage is a reason to pause, not to start a polling loop or another transport. For a retryable read failure, make at most one retry after the required wait within the current attempt; if it still fails, explain the pending operation and stop. Authentication, validation, approval, and conflict errors require their specific next step rather than a generic retry.
+Honor `error.retryAfterSeconds` when present. A rate limit or temporary outage is a reason to pause, not to start a polling loop, another process, another profile or another transport. For a retryable read failure, make at most one retry after the required wait within the current attempt; if it still fails, explain the pending operation and stop. Authentication, validation, approval, and conflict errors require their specific next step rather than a generic retry.
 
-Never replay a write automatically or with a new key or changed input after an ambiguous result. Retry only when the original complete input and operation key are available and the error permits it. Wait for browser sign-in or learner input when requested; no background polling is needed.
+Never replay a write automatically or with a new key or changed input after an ambiguous result. Retry only when the original complete input and operation key are available and the error permits it. If they are lost, explain that a safe retry cannot be reconstructed.
+
+Do not poll. Wait for browser sign-in or learner input when requested, and check a status or readiness only once when the learner asks.
