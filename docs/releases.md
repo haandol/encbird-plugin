@@ -6,7 +6,7 @@ The public destination is `haandol/encbird-plugin`. A release uses a stable `vX.
 
 Open a standalone clone of the public repository with **Dev Containers: Reopen in Container**. The container includes Bun, Git, GitHub CLI and archive tools, and no Node.js command. It mounts only the public checkout and separate dependency/test volumes; host SSH or GitHub credential directories are not mounted. Real learner browser login remains a desktop workflow.
 
-Startup installs a repository pre-push hook and preserves the previous hook and effective `core.hooksPath`. It blocks host pushes, verifies complete-source checks, and delegates the original hook inside the project container. An authenticated push requires a matching receipt from a separate, credential-free `bun run check:push`; builds and tests never receive a publication token. A custom external hook runner must delegate repository-local hooks. Local guards are operator workflow controls, not server-side proof of Docker execution. See [Continuous verification](continuous-verification.md).
+Startup installs the repository pre-push guard. It blocks host pushes and requires a matching receipt from a separate, credential-free `bun run check:push` before an authenticated push. [Continuous verification](continuous-verification.md) describes the guard, hook delegation and receipts.
 
 `bun run version:check` verifies all release versions. The root package version, plugin package, lockfile, portable/Codex/Claude manifests and Claude marketplace entry must agree. Runtime version metadata follows the plugin package. The learning API contract has its own version and is not bumped by these commands.
 
