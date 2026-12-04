@@ -4,7 +4,7 @@ Read this reference when the learner wants to prepare for an upcoming English si
 
 ## Confirm the situation
 
-The request `context` has required `scene`, `counterpart` and `goal`, and optional `counterpartConcerns`, `myRole`, up to three `issues`, `when` and `memo`. All text together is at most 2,000 characters. Omitted `myRole` uses the learner's EncBird profile role. A `when` value without a time zone is read as Korea Standard Time, so include the offset when known.
+The request `context` has required `scene`, `counterpart` and `goal`, and an optional `memo`. Put the date, time and place in `scene`; a date or time without a time zone is read as Korea Standard Time, so include the offset when known. Put any other confirmed context, such as the points to discuss, the counterpart's concerns or the learner's role, in `memo`; EncBird uses the learner's profile job when `memo` names no role. All text together is at most 2,000 characters. `counterpartConcerns`, `myRole`, `issues` and `when` are deprecated and accepted only from older clients; do not send them.
 
 1. Fill what you already know from sources the learner allowed, such as their calendar, mail or documents. Do not open sources they did not allow or ask again for an item already filled.
 2. Ask only for missing required items, one at a time, each with two or three short answer candidates from that known context. Accept the learner's own wording.

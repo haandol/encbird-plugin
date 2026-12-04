@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "EncBird Agent Learning API",
-    "version": "3.3.0",
+    "version": "3.4.0",
     "description": "Public HTTP contract for EncBird-generated learning materials, basic profile, expression registration and review, brief pack requests and reads, and consented learning candidates. EncBird evaluates candidates before updating learning memory; direct memory access is unavailable. EncBird generates brief pack content from the confirmed situation."
   },
   "servers": [
@@ -3899,7 +3899,7 @@
                         "type": "string",
                         "maxLength": 2000,
                         "minLength": 1,
-                        "description": "Which meeting or situation this is. Required."
+                        "description": "Which meeting or situation this is, including when and where when known. A date or time without a zone is read as Korea Standard Time. Required."
                       },
                       "counterpart": {
                         "type": "string",
@@ -3916,12 +3916,12 @@
                       "counterpartConcerns": {
                         "type": "string",
                         "maxLength": 2000,
-                        "description": "The counterpart's interests or concerns."
+                        "description": "Deprecated: put the counterpart's concerns in memo. Accepted for older clients and stored in memo as \"상대의 관심사: …\"."
                       },
                       "myRole": {
                         "type": "string",
                         "maxLength": 2000,
-                        "description": "The learner's role; EncBird uses the profile job when omitted."
+                        "description": "Deprecated: put the learner's role in memo. Accepted for older clients and stored in memo as \"내 역할: …\"."
                       },
                       "issues": {
                         "type": "array",
@@ -3930,17 +3930,17 @@
                           "maxLength": 2000
                         },
                         "maxItems": 3,
-                        "description": "At most three issues to discuss."
+                        "description": "Deprecated: put the points to discuss in memo. Accepted for older clients and stored in memo as \"쟁점: …\"."
                       },
                       "when": {
                         "type": "string",
                         "maxLength": 2000,
-                        "description": "Date or time; a value without a zone is read as Korea Standard Time."
+                        "description": "Deprecated: put the date or time in scene. Accepted for older clients and appended to the scene; a value without a zone is read as Korea Standard Time."
                       },
                       "memo": {
                         "type": "string",
                         "maxLength": 2000,
-                        "description": "Other confirmed notes."
+                        "description": "Any other confirmed context, such as the points to discuss, the counterpart's concerns or the learner's role. EncBird uses the profile job when the memo names no role."
                       }
                     },
                     "required": [
@@ -3949,7 +3949,7 @@
                       "goal"
                     ],
                     "additionalProperties": false,
-                    "description": "Only the items the learner confirmed. All text together is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+                    "description": "The four items the learner confirmed: scene, counterpart and goal, plus an optional memo. All text together, after older optional items are folded in, is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
                   },
                   "approval": {
                     "type": "object",
@@ -4032,7 +4032,7 @@
     "/brief-packs/{id}": {
       "get": {
         "operationId": "get_brief_pack",
-        "summary": "Read one of the learner's own brief packs: its status, EncBird link and, once READY, all sections including the practice situation for an agent rehearsal and watch-outs with only their feedback source labels. Reading never generates, charges or completes learning.",
+        "summary": "Read one of the learner's own brief packs: its status, EncBird link and, once READY, all sections including culture points, the practice situation for an agent rehearsal and watch-outs with only their feedback source labels. Reading never generates, charges or completes learning.",
         "x-mcp-tool": "encbird_get_brief_pack",
         "security": [
           {
@@ -4076,7 +4076,7 @@
                               "type": "string",
                               "maxLength": 2000,
                               "minLength": 1,
-                              "description": "Which meeting or situation this is. Required."
+                              "description": "Which meeting or situation this is, including when and where when known. A date or time without a zone is read as Korea Standard Time. Required."
                             },
                             "counterpart": {
                               "type": "string",
@@ -4093,12 +4093,12 @@
                             "counterpartConcerns": {
                               "type": "string",
                               "maxLength": 2000,
-                              "description": "The counterpart's interests or concerns."
+                              "description": "Deprecated: put the counterpart's concerns in memo. Accepted for older clients and stored in memo as \"상대의 관심사: …\"."
                             },
                             "myRole": {
                               "type": "string",
                               "maxLength": 2000,
-                              "description": "The learner's role; EncBird uses the profile job when omitted."
+                              "description": "Deprecated: put the learner's role in memo. Accepted for older clients and stored in memo as \"내 역할: …\"."
                             },
                             "issues": {
                               "type": "array",
@@ -4107,17 +4107,17 @@
                                 "maxLength": 2000
                               },
                               "maxItems": 3,
-                              "description": "At most three issues to discuss."
+                              "description": "Deprecated: put the points to discuss in memo. Accepted for older clients and stored in memo as \"쟁점: …\"."
                             },
                             "when": {
                               "type": "string",
                               "maxLength": 2000,
-                              "description": "Date or time; a value without a zone is read as Korea Standard Time."
+                              "description": "Deprecated: put the date or time in scene. Accepted for older clients and appended to the scene; a value without a zone is read as Korea Standard Time."
                             },
                             "memo": {
                               "type": "string",
                               "maxLength": 2000,
-                              "description": "Other confirmed notes."
+                              "description": "Any other confirmed context, such as the points to discuss, the counterpart's concerns or the learner's role. EncBird uses the profile job when the memo names no role."
                             }
                           },
                           "required": [
@@ -4126,10 +4126,11 @@
                             "goal"
                           ],
                           "additionalProperties": false,
-                          "description": "Only the items the learner confirmed. All text together is at most 2,000 characters. These items are used only for this brief pack: never put generated brief content, dialogue, expressions or watch-outs here, and never treat them as memory or profile changes."
+                          "description": "The four confirmed items. The deprecated items are never stored or returned."
                         },
                         "whenKst": {
-                          "type": "string"
+                          "type": "string",
+                          "description": "Deprecated and omitted: the date and time are part of the scene."
                         },
                         "approval": {
                           "type": "object",
@@ -4330,6 +4331,22 @@
                                           "type": "integer",
                                           "minimum": 0
                                         }
+                                      },
+                                      "watchOutIndexes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "description": "Indexes into sections.watchOuts.items that this line demonstrates; an empty list when it shows none."
+                                      },
+                                      "culturePointIndexes": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "integer",
+                                          "minimum": 0
+                                        },
+                                        "description": "Indexes into sections.culturePoints that this line demonstrates; an empty list when it shows none."
                                       }
                                     },
                                     "required": [
@@ -4338,7 +4355,9 @@
                                       "en",
                                       "ko",
                                       "note",
-                                      "expressionIndexes"
+                                      "expressionIndexes",
+                                      "watchOutIndexes",
+                                      "culturePointIndexes"
                                     ],
                                     "additionalProperties": false
                                   }
@@ -4490,6 +4509,34 @@
                               ],
                               "additionalProperties": false
                             },
+                            "culturePoints": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "point": {
+                                    "type": "string",
+                                    "description": "The practice worth knowing for this situation, counterpart and place, in Korean."
+                                  },
+                                  "en": {
+                                    "type": "string",
+                                    "description": "One short English line that follows the practice in this situation."
+                                  },
+                                  "ko": {
+                                    "type": "string",
+                                    "description": "Korean meaning of the English line."
+                                  }
+                                },
+                                "required": [
+                                  "point",
+                                  "en",
+                                  "ko"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 3,
+                              "description": "One to three culture points read after the preparation material."
+                            },
                             "practice": {
                               "type": "object",
                               "properties": {
@@ -4525,6 +4572,56 @@
                               ],
                               "additionalProperties": false,
                               "description": "Role-play setup for an agent rehearsal. A rehearsal is not an EncBird FreeChat, session feedback or completed learning."
+                            },
+                            "quiz": {
+                              "type": "object",
+                              "properties": {
+                                "items": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "question": {
+                                        "type": "string",
+                                        "description": "The question in Korean; it may quote an English line."
+                                      },
+                                      "options": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "string"
+                                        },
+                                        "minItems": 4,
+                                        "maxItems": 4,
+                                        "description": "Four distinct options: English lines to say, or concise Korean."
+                                      },
+                                      "answerIndex": {
+                                        "type": "integer",
+                                        "minimum": 0,
+                                        "maximum": 3,
+                                        "description": "0-based index of the one correct option."
+                                      },
+                                      "explanation": {
+                                        "type": "string",
+                                        "description": "Why the answer fits, in Korean."
+                                      }
+                                    },
+                                    "required": [
+                                      "question",
+                                      "options",
+                                      "answerIndex",
+                                      "explanation"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 3,
+                                  "description": "Three multiple-choice questions grounded in this pack; empty for a pack made before the quiz."
+                                }
+                              },
+                              "required": [
+                                "items"
+                              ],
+                              "additionalProperties": false,
+                              "description": "Situation quiz at the learner's CEFR level. EncBird stores no answer; an agent may ask these questions during rehearsal."
                             }
                           },
                           "required": [
@@ -4533,7 +4630,9 @@
                             "demoDialogue",
                             "expressions",
                             "prep",
-                            "practice"
+                            "culturePoints",
+                            "practice",
+                            "quiz"
                           ],
                           "additionalProperties": false,
                           "description": "Present only when status is READY."

@@ -15,7 +15,7 @@ const trial = { method: 'free_trial', creditAmount: 0 };
 const writeTool = 'encbird_submit_quiz_result';
 const addTool = 'encbird_add_expression';
 const briefTool = 'encbird_request_brief_pack';
-const briefContext = { scene: 'Weekly sync with a client team', counterpart: 'The client product lead', goal: 'Agree on the launch date', issues: ['Testing timeline'] };
+const briefContext = { scene: 'Weekly sync with a client team', counterpart: 'The client product lead', goal: 'Agree on the launch date', memo: 'Points to discuss: the testing timeline' };
 const submit = (samples, overrides = {}) => ({ ...clone(samples[writeTool].input), sourceHost: 'claude_code', sourceSessionId: 'fixture-session', ...overrides });
 const seed = (id, role, text) => ({ id, role, text });
 const obligation = (id, phases, rule) => ({ id, phases, rule });

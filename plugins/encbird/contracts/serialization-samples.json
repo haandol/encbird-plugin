@@ -142,6 +142,12 @@
                 "note": "fixture-value",
                 "expressionIndexes": [
                   0
+                ],
+                "watchOutIndexes": [
+                  0
+                ],
+                "culturePointIndexes": [
+                  0
                 ]
               }
             ]
@@ -185,6 +191,13 @@
               }
             ]
           },
+          "culturePoints": [
+            {
+              "point": "fixture-value",
+              "en": "I look up the trail.",
+              "ko": "fixture-value"
+            }
+          ],
           "practice": {
             "counterpartRole": "fixture-value",
             "counterpartAttitude": "fixture-value",
@@ -194,6 +207,21 @@
             "learnerGoal": "fixture-value",
             "counterpartFirstLine": "fixture-value",
             "freechatSituation": "fixture-value"
+          },
+          "quiz": {
+            "items": [
+              {
+                "question": "fixture-value",
+                "options": [
+                  "fixture-value",
+                  "fixture-value",
+                  "fixture-value",
+                  "fixture-value"
+                ],
+                "answerIndex": 0,
+                "explanation": "fixture-value"
+              }
+            ]
           }
         }
       }
