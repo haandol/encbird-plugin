@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "EncBird Agent Learning API",
-    "version": "3.4.0",
+    "version": "0.3.0",
     "description": "Public HTTP contract for EncBird-generated learning materials, basic profile, expression registration and review, brief pack requests and reads, and consented learning candidates. EncBird evaluates candidates before updating learning memory; direct memory access is unavailable. EncBird generates brief pack content from the confirmed situation."
   },
   "servers": [

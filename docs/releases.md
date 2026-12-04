@@ -8,7 +8,7 @@ Open a standalone clone of the public repository with **Dev Containers: Reopen i
 
 Startup installs the repository pre-push guard. It blocks host pushes and requires a matching receipt from a separate, credential-free `bun run check:push` before an authenticated push. [Continuous verification](continuous-verification.md) describes the guard, hook delegation and receipts.
 
-`bun run version:check` verifies all release versions. The root package version, plugin package, lockfile, portable/Codex/Claude manifests and Claude marketplace entry must agree. Runtime version metadata follows the plugin package. The learning API contract has its own version and is not bumped by these commands.
+`bun run version:check` verifies all release versions. The root package version, plugin package, lockfile, portable/Codex/Claude manifests and Claude marketplace entry must agree. Runtime version metadata follows the plugin package. The learning API contract version is the plugin version that first ships the contract; these commands do not change it, and a release that changes the contract carries the matching contract copies.
 
 ```sh
 bun run version:bump -- patch

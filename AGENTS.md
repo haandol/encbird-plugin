@@ -24,7 +24,7 @@ This public repository owns the EncBird plugin: its MCP bridge, the `encbird-lea
 ## Authorization and publication
 
 - Do only the action level the user asked for. Setup, version bumps, checks, local commits and consumer pin updates do not authorize a push, tag, release or GitHub settings change.
-- Marketplace installations track public `main` without a release tag. Before a change that depends on a new service API reaches `main`, confirm that a backward-compatible API is available. Plugin and API contract versions are independent.
+- Marketplace installations track public `main` without a release tag. Before a change that depends on a new service API reaches `main`, confirm that a backward-compatible API is available. The API contract version is the version of the plugin release that first ships it, so a contract change is released with that plugin version.
 - Pushes and releases run inside the project Dev Container and go only to `haandol/encbird-plugin`. For an authorized branch push, use the branch's intended upstream; name the destination when it is otherwise ambiguous. Follow [Versioned releases](docs/releases.md) and [Continuous verification](docs/continuous-verification.md); their scripts enforce the version, source and checksum rules.
 - Publication credentials reach only the authorized write step, relayed through standard input by `scripts/release-with-token.sh`. Builds, tests, checks and evaluations never receive them. Never print or store a token, or place it in arguments or remote URLs.
 - The pre-push guard, existing hooks, signatures and remote protections are intentional. If one rejects, stop and report the output. Do not bypass it with `--no-verify`, a force-push or a different environment.

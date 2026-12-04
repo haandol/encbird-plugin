@@ -26,7 +26,7 @@ test('brief pack routes keep their read/write classification and exact argument 
     Object.assign(contract.routes![name]!, patch);
     assert.throws(() => new LearningTools(contract), { code: 'INVALID_CONTRACT' });
   }
-  const older = structuredClone(snapshot) as unknown as Contract; older.contractVersion = '3.2.0';
+  const older = structuredClone(snapshot) as unknown as Contract; older.contractVersion = '0.2.1';
   assert.throws(() => new LearningTools(older), { code: 'INVALID_CONTRACT' });
 });
 

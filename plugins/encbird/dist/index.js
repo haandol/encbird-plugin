@@ -22038,8 +22038,8 @@ var import__2020 = __toESM(require__2020(), 1);
 var tools_default = {
   apiVersion: "1",
   status: "backend-aligned",
-  contractVersion: "3.4.0",
-  openapiSha256: "1069ddd563bef397e9b75ef7d8bb93b83c33517c9d0795e0baf3dddaeefe6c7c",
+  contractVersion: "0.3.0",
+  openapiSha256: "632015b9ffb8fdf2206a8f036476bff3c15b318c1c48f797db2f04ac7a43c680",
   tools: [
     {
       name: "encbird_get_context",
@@ -24480,7 +24480,7 @@ class LearningTools {
     }
     this.tools = contract.status === "backend-aligned" ? contract.tools : [];
     this.routes = contract.routes ?? {};
-    if (contract.status === "backend-aligned" && (contract.contractVersion !== "3.4.0" || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
+    if (contract.status === "backend-aligned" && (contract.contractVersion !== "0.3.0" || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
       throw new SafeError("INVALID_CONTRACT", "The bundled learning contract is incomplete or incompatible. Ask the local operator to reinstall a compatible plugin before retrying; do not patch the contract manually.");
     }
     for (const tool of this.tools) {
