@@ -6,8 +6,9 @@ An ADR records an architectural decision (Purpose, Decision, Consequences). To k
 
 For jargon, uncommon terms/acronyms, or expressions that cannot be written out
 plainly, require a clear meaning from the user when it is not already supplied.
-Preserve needed definitions in the optional root `glossary.md` under the current
-ADR approval. Reuse equivalent entries, preserve unrelated terms, and resolve
+Preserve needed definitions under the current ADR approval: a term one context
+uses, or means in its own way, in that context's optional `<context>/glossary.md`,
+and a term that means the same everywhere in the optional root `glossary.md`. Reuse equivalent entries, preserve unrelated terms, and resolve
 conflicting meanings before changing them. Keep short explanations and all
 requirement rules in the owning ADR. The glossary has no Status or mapping entry;
 ordinary documents need no glossary, DDD exercise, or domain classification.
@@ -53,6 +54,8 @@ The admission gate answers **whether an ADR should exist**. It does not answer *
 2. Read every plausible ADR body. Identify a decision by the architectural question it answers and the requirement, system, data, security, or external boundary it owns — not by its current provider, product name, adopted alternative, or direction of change.
 3. If one existing ADR can be rewritten as a single current-state record, update that ADR in place. Keep its path and number. Refresh its body and mapping summary, record a major transition in `decision-log.md` when required, and return an implemented `Accepted` ADR to `Proposed` before changing code.
 4. Create a new ADR only when no existing ADR owns the topic, or when the topic forks so multiple decisions must remain independently valid and separately referenceable.
+
+A `Backlog` ADR owns its question too: a request that answers the same question reuses it — scheduling it for implementation, or revising it through the ordinary change approval — instead of creating another ADR. A deferred change to a question an existing current ADR owns is not saved as a Backlog ADR; it updates that owner when it is developed.
 
 A provider replacement is normally an evolution of the provider-boundary decision, not a new decision identity. Keeping the model while changing Amazon Bedrock to the OpenAI API updates the existing model/provider ADR. Returning from the OpenAI API to Amazon Bedrock updates the same ADR again; reversal does not create a fresh identity. The same rule applies when Decision Drivers change or the adopted alternative is replaced.
 
@@ -100,6 +103,23 @@ For each obligation, record implementation-independent **observable evidence**: 
 - Failure guarantee: "Provider failure never records payment completion." Observable evidence: "a failed provider call leaves no completed payment."
 
 Observable evidence is a review oracle, not a test prescription. Do not name test files, commands, libraries, functions, classes, fixtures, internal tables, or data representations. Different implementations may use different tests and structures while producing the same observable result.
+
+**Metric signals keep their intent.** An ADR records evaluation so an implementation agent can judge its own work against the business intent. A metric is only a proxy for that intent: optimized alone, it can rise while the purpose is defeated. When the outcome is judged or improved through a metric, record it under Observable evidence with the purpose it stands for. Users rarely think of the counterweight, so always propose a **tension metric** derived from an abuse, shortcut or opposite-failure scenario: it protects the same purpose and worsens when the primary metric is pushed up that way (resolved-request rate with incorrect-answer or unjustified-refusal rate). Record the adopted pair with that scenario. Mark each signal **required** (a confirmed condition with its value and basis) or **monitoring** (observed, not a gate). Keep a transferred pair together; never promote a monitoring signal into a required row or drop it as non-binding. The user decides adoption; do not invent a target or block the ADR on a declined candidate. Calculation code, dashboards and run results stay below ADR resolution.
+
+### Relied-on boundaries — each context stands on its own
+
+At any snapshot, a context's ADRs together with the code they govern must explain each other without another context's documents, the root `.mapping.json` or another repository. When a decision relies on another context, another repository or an external system, record what it relies on under **Relied-on boundary** in the requirement contract:
+
+- the received or called element (event, command, query, API) named in business terms, and the context or system that provides it
+- the meaning and values this decision relies on, with their units
+- ordering, duplicate-delivery, availability and failure assumptions, and what this context does when they fail (that behavior belongs under Failure guarantees)
+- how this context translates the element into its own language, when the meanings differ
+
+Example: "Shipping relies on Ordering's _order paid_ event: one event per paid order, carrying the order identifier and the paid amount in KRW; it may arrive more than once and out of order. Shipping creates at most one shipment per order and treats a repeated event as already handled."
+
+Record only the relied-on part, in this context's words. The providing ADR stays the owner of its contract; when the two disagree, treat it as a contradiction resolved against the owner, never by editing the owner from the copy. `dependsOn` orders the prerequisite and a Related link helps navigation, but neither replaces this content. When you change a contract that another category's Relied-on boundary restates, find those categories (reverse `dependsOn` and a search for the element) and check or update their rows in the same change unit, naming them in the approval summary.
+
+In a multirepo system each repository keeps the ADRs for the code it holds and records its dependencies on other repositories the same way. A link to another repository's documents is navigation, never a prerequisite for understanding. These rules need no business ontology; when one exists, it helps verify that the boundaries match the cross-context flow.
 
 ### Intent completeness and provability
 
@@ -206,6 +226,8 @@ Changing a requirement value or rule **changes a system behavior requirement.** 
 1. **Update the ADR's requirement contract to the new value or rule** (7 turns → 10 turns).
 2. Record the transition as one line in the category's `decision-log.md` — a requirement value or rule change is major at minimum ([logging criteria](#what-to-log--minor-vs-major)).
 3. **Bring the code to that value in the same change unit.**
+
+A **change unit** is what reaches the shared branch together: one merged pull request, or one push when the team works without them. Every snapshot of the shared branch must show each ADR with code that follows it, so a reader of that snapshot alone can trust the pair. A new ADR whose code has not landed stays `Proposed` — or `Backlog` when the user deferred the decision and no code implements it — and its Status tells the reader the code does not follow it yet. An edit to an implemented contract, of a value or any other rule, lands together with the code that follows it and never alone on the shared branch: the edit replaces the contract the code still follows, which would leave that code undocumented. When the edit needs review before implementation, review it on its branch.
 
 **Never change the code first and reconcile the ADR later.** That lets a code change redefine the requirement after the fact, inverting the PRD → ADR → code direction ([stability gradient](./concepts.md#dependencies-run-one-way-references-are-written-in-neither-direction)). This holds even when the edit looks like "one constant" — the order is set by **whether it is a contract**, not by the size of the change.
 
@@ -539,7 +561,7 @@ Prefer a diagram whenever it is clearer than prose.
 
 - **Write ADR bodies in the language the user writes in** — this rules file and every harness prompt are English, but the ADRs they govern follow the user. Keep technical terms, code identifiers, and proper nouns in their original form.
 - **Filenames**: `XXXX-kebab-case-title.md`. **Never put a PRD Feature ID (`F1` etc.) in a filename or folder name** — Feature IDs are stored nowhere, category keys are always derived from the canonical name, and `/adr-impl` resolves targets by category key alone (`f1` exists only as an ordinary literal key when it was a fallback).
-- **Numbering** increases sequentially within a category. Numbers vacated by a split stay as gaps (no renumbering). **Rollup is the sole exception** — a category where a chain was merged and ADRs deleted gets its gaps closed in `adr-rollup`'s final step (rollup leaves no trace). Split and sync never renumber.
+- **Numbering** increases sequentially within a category. Numbers vacated by a split, sync or rollup stay as gaps by default (no renumbering). Only `adr-rollup` renumbers, and only on the user's explicit request with approved old → new paths. Split and sync never renumber.
 - Titles: clear and concise.
 - **Folder names = ubiquitous language**: top-level context folders take the domain expert's model vocabulary (`identity/`, `ordering/`); feature sub-folders take user-action vocabulary (`login/`, `checkout/`). The two layers may differ. At either layer, technical layer names (`api`, `db`, `services`) are banned (`structure.md` "Anti-pattern categories"). Key derivation and fallback rules: `structure.md` "The ADR registry (.mapping.json)".
 - **Clean up progressively** — when an existing ADR violates these rules, fix it as that ADR is next updated. There is no need to sweep every ADR at once.
@@ -548,11 +570,13 @@ Prefer a diagram whenever it is clearer than prose.
 
 For the PR reviewer or the author before merge.
 
-- [ ] **Status is a valid value** (`Proposed`/`Accepted`/`Deprecated`/`Superseded by [...]`)
+- [ ] **Status is a valid value** (`Backlog`/`Proposed`/`Accepted`/`Deprecated`/`Superseded by [...]`); a new ADR is `Proposed` unless the user explicitly deferred it to `Backlog`
 - [ ] **The one-line decision summary** is updated in the matching `.mapping.json` `adrs[]` record
 - [ ] **Regeneration test** — imagining all code deleted and only this ADR left, could requirement-honoring code be rebuilt? Is any contract missing (limits, cycles, permissions, required validation, state transitions)?
 - [ ] **Reviewable contract rows** — each requirement row states one obligation, so implementation review can assign it one coverage status without hiding partial completion
 - [ ] **Observable evidence** — each obligation has an implementation-independent result that distinguishes compliance from violation; no test file, command, library, function, class, fixture, or internal representation is pinned
+- [ ] **Metric signals keep their intent** — a recorded metric names the purpose it stands for, keeps the adopted tension pair and the scenario it exposes, and is marked required or monitoring; a monitoring signal is not written as a gate ([Reviewable contract rows](#reviewable-contract-rows-and-observable-evidence))
+- [ ] **Relied-on boundaries are self-contained** — every dependency on another context, repository or external system states the relied-on element, meaning, values and failure assumptions in this ADR; a `dependsOn` key or Related link alone is not enough ([Relied-on boundaries](#relied-on-boundaries--each-context-stands-on-its-own))
 - [ ] **Requirement values appear verbatim** — numbers the result must honor (max turns, count limits, retention, size caps, NFR targets) are not blurred into "appropriately" or "is limited". Does each carry a scrap of justification (policy, contract, regulation)?
 - [ ] **Non-numeric requirements survived too** — allowed value sets, mandatory fields, permission and visibility rules, ordering and uniqueness, units and formats, forbidden transitions were not dropped as "obvious from the code" ([non-numeric requirements](#non-numeric-requirements--value-sets-mandatory-fields-permissions-ordering))
 - [ ] **Decision-changing assumptions are explicit and correctly routed** — every assumption that could change the adopted alternative appears in Purpose or the relevant Driver with what must be reconsidered if false; requirements remain in the contract, implementation defaults remain in code
@@ -577,4 +601,4 @@ For the PR reviewer or the author before merge.
 - [ ] **One ADR = one decision** holds (no split signals)
 - [ ] **`.mapping.json`** has the matching category entry including the new ADR
 
-<!-- adr-writer:rules-version 0.10.14 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.18.14 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->

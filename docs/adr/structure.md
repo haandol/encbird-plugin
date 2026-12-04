@@ -19,6 +19,8 @@ The folder tree is organized along **two axes** — both expressed within the ex
 - **Top-level folder = a bounded context (a DDD domain unit).** It is a model boundary named in the domain expert's ubiquitous language (`identity/`, `ordering/`, `catalog/`). One context usually **holds several features.**
 - **Sub-folder = a feature (vertical slice).** The unit that traces one user action all the way from UI → API → Data (`identity/login/`, `ordering/checkout/`). It maps 1:1 onto an ALPS Section 7 feature.
 
+**Each context folder stands on its own.** Taken at any snapshot with the code it governs, a context's ADRs must be understandable without another context's folder, the root `.mapping.json` or another repository: dependencies on other contexts, repositories and external systems are written into the dependent ADR's Relied-on boundary (`authoring-rules.md` "Relied-on boundaries"). In a multirepo system each repository keeps the ADRs for the code it holds.
+
 **When a context has only one feature, omit the sub-folder and keep a flat structure** — a single-segment key means context == feature. Workshop or small projects and existing flat layouts (`auth/`, the workshop Feature ID `f1/`) can stay as they are and need no migration — a flat folder is reinterpreted as "a context with one feature".
 
 ```
@@ -28,10 +30,11 @@ docs/adr/
 ├── structure.md                 # this document — directory layout · mapping policy
 ├── decision-log.template.md     # the decision-log.md seed (read-only — copied into a category to use)
 ├── .mapping.json                # ADR registry/index (adrs, dependsOn, subdomainType; stores no code paths and no PRD reference)
-├── glossary.md                  # optional confirmed meanings; created only when needed, not indexed as an ADR
+├── glossary.md                  # optional meanings shared by every context; created only when needed, not indexed as an ADR
 ├── identity/                       # BOUNDED CONTEXT (core subdomain)
 │   ├── 0001-token-rotation.md      # a cross-cutting decision for the whole context (directly under the parent folder)
 │   ├── decision-log.md             # (optional) this category's major decision-change history — a convention file, not in the mapping
+│   ├── glossary.md                 # (optional) the meanings this context uses — keeps the context readable on its own
 │   ├── login/                      # feature (vertical slice — includes UI/API/Data)
 │   │   └── NNNN-kebab-title.md
 │   └── signup/                     # feature
@@ -169,6 +172,8 @@ Never use these names for either a context folder or a feature sub-folder — th
 
 `docs/adr/.mapping.json` is this project's **single ADR index** — it records category (key) → `adrs` (each adr = `{path, status, summary}`) plus the `dependsOn` between categories. **It stores neither code paths nor a PRD reference** (adr-writer is standalone and does not reference ALPS). The location of the code an ADR governs is found by reading the ADR's Decision and searching the repo each time (see "Finding the related code" below). Even when a refactor changes the code structure, the mapping needs no edit — if the decision did not change, neither the ADR nor the mapping changes.
 
+The mapping is a **derived index** for navigation and tooling, never the only place a fact lives: `status` and `summary` mirror the ADR body, each `dependsOn` edge has its meaning in the dependent ADR's Relied-on boundary, `subdomainType` is advisory, and `realizes` is business-ontology navigation that an ADR-only reading does not need.
+
 ```json
 {
   "$schema": "https://raw.githubusercontent.com/haandol/alps-writer-plugins/main/plugins/adr-writer/templates/adr/mapping.schema.json",
@@ -214,9 +219,10 @@ Never use these names for either a context folder or a feature sub-folder — th
 
 The mapping file is created and updated by `/adr-new` (creating the empty skeleton and writing the entry) and `/feature-to-adr` (bulk-converting ALPS Section 7). Category keys are derived canonically from the feature name (`login`, `identity/login`), and the Feature ID is **stored nowhere** — `/adr-impl` resolves targets by category key alone, so there is no need to preserve the ID separately. Only for workshop or number-based PRDs, where no feature name yields a meaningful kebab, are `f1` and `f2` used as fallback keys — and then `f1` is an ordinary literal category key, so `/adr-impl f1` matches it normally (key matching, not Feature ID matching).
 
-- `adrs` — the array of ADR records belonging to this category. Each item is a `{ path, status, summary }` object: `path` is the repo-relative ADR path, `status` mirrors the ADR body's `## Status` line verbatim (`Proposed` | `Accepted (YYYY-MM-DD)` | `Deprecated (YYYY-MM-DD)` | `Superseded by [ADR ...](...)`), and `summary` is the one-line Key Decision summary. **This array is the ADR index** — the README keeps no separate list, and admitted work reads these records on demand before code changes. Update `status` and `summary` whenever the body changes (`/adr-impl` and `/adr-sync` keep `status` in lockstep with the body's `## Status`).
+- `adrs` — the array of ADR records belonging to this category. Each item is a `{ path, status, summary }` object: `path` is the repo-relative ADR path, `status` mirrors the ADR body's `## Status` line verbatim (`Backlog` | `Proposed` | `Accepted (YYYY-MM-DD)` | `Deprecated (YYYY-MM-DD)` | `Superseded by [ADR ...](...)`), and `summary` is the one-line Key Decision summary. **This array is the ADR index** — the README keeps no separate list, and admitted work reads these records on demand before code changes. Update `status` and `summary` whenever the body changes (`/adr-impl` and `/adr-sync` keep `status` in lockstep with the body's `## Status`).
 - `subdomainType` — the context's DDD subdomain classification (`core`/`supporting`/`generic`). It is **optional, advisory metadata**: never enforced, never asked about by `/adr-new` every time, and when present it is displayed by `/adr-sync` or used during on-demand mapping inspection. Put it on the context-level entry (the top segment, or a single-feature flat entry) — a feature sub-folder entry conceptually inherits the parent context's classification, so it may be omitted. Omit it when unknown (the mapping is valid without it).
-- `dependsOn` — the array of prerequisite category keys this category depends on. `/adr-impl`'s prerequisite gate reads it to order the prerequisite ADRs first. When an ALPS exists, `/feature-to-adr` carries it over from Section 6.3; when authored directly with `/adr-new` and no ALPS, it records the prerequisites the author named. **Reference only existing category keys and keep it acyclic (no self-edge)** — step 6 of `/adr-sync` checks for dangling references and cycles. An edge **may cross a context boundary** (e.g. `catalog/search` depending on `identity/login` — the normal case of a relationship between DDD contexts showing up as an ADR dependency).
+- `realizes` — only in a repository with a business ontology (`docs/ontology/*.ttl`): the identifiers of the model steps this category realizes. This is the only place a feature-to-step link lives; the model never names categories, so renaming, splitting or rolling up a category edits only this field. An empty list `[]` records that the feature was confirmed to realize no step — it is not a link. `adr-structure-lint` reports a link to a step the model does not have, and links left behind when the model is gone. Omit the field in a repository without a model.
+- `dependsOn` — the array of prerequisite category keys this category depends on. `/adr-impl`'s prerequisite gate reads it to order the prerequisite ADRs first. When an ALPS exists, `/feature-to-adr` carries it over from Section 5.3; when authored directly with `/adr-new` and no ALPS, it records the prerequisites the author named. **Reference only existing category keys and keep it acyclic (no self-edge)** — step 6 of `/adr-sync` checks for dangling references and cycles. An edge **may cross a context boundary** (e.g. `catalog/search` depending on `identity/login` — the normal case of a relationship between DDD contexts showing up as an ADR dependency).
 
 ### Decision log (decision-log.md) — a convention file not registered in the mapping
 
@@ -224,7 +230,7 @@ Each category folder (`docs/adr/<category>/`) may optionally hold one `decision-
 
 - **Create it by copying the seed** — on the first major transition, copy `docs/adr/decision-log.template.md` (or `${CLAUDE_PLUGIN_ROOT}/templates/adr/decision-log.template.md` if absent) to `docs/adr/<category>/decision-log.md` and fill in `<category>` and the entry. Never rewrite the format from memory. **Do not create it before there is a transition to record** — never pre-place an empty log.
 - **Do not register it in `.mapping.json`** — the log is a convention file, not an ADR. The mapping schema has no field such as `decisionLog` (entries are `additionalProperties:false`), and the skills only check whether it exists in the category folder.
-- **It is not checked as an ADR** — `adr-structure-lint` enumerates only files starting with `NNNN-` as ADRs, so `decision-log.md` is caught by none of the per-ADR checks, index consistency, or orphan detection. `/adr-sync`'s full disk enumeration of ADRs excludes this file too. **But the harness does verify that the log's ADR pointer resolves** (`decision-log-link-broken`) — after a rollup renumber, an unfixed pointer leaves the log pointing at a vanished path, which neither the stale-citation finder (which looks for `<cat>/NNNN` tokens) nor R10 (which reads only `NNNN-*.md` bodies) would catch. (The `decision-log.template.md` seed at the root is scaffolding and is excluded.)
+- **It is not checked as an ADR** — `adr-structure-lint` enumerates only files starting with `NNNN-` as ADRs, so `decision-log.md` is caught by none of the per-ADR checks, index consistency, or orphan detection. `/adr-sync`'s full disk enumeration of ADRs excludes this file too. **But the harness does verify that the log's ADR pointer resolves** (`decision-log-link-broken`) — after a rollup renumber, an unfixed pointer leaves the log pointing at a vanished path, which the per-ADR link checks (they read only `NNNN-*.md` bodies) would not catch. (The `decision-log.template.md` seed at the root is scaffolding and is excluded.)
 - **The reference direction is one-way, log → ADR** — the log holds only the `current ADR` link and never references code or the PRD. An ADR body (Related included) never links back to the log.
 - Who creates and updates it: `/adr-impl` and `/adr-sync` (append or harvest on a major decision change), and `/adr-rollup` (harvesting a chain's major transitions). For the detailed flow see each skill.
 
@@ -238,4 +244,4 @@ When `/adr-sync`, `/adr-impl`, `/adr-rollup`, and others verify an ADR's code al
 
 **No guessing**: never assert a scope without having looked at the codebase — always confirm the real structure with `Glob`/`Grep` before verifying.
 
-<!-- adr-writer:rules-version 0.10.14 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
+<!-- adr-writer:rules-version 0.18.14 — seeded by /adr-new. `adr-structure-lint` warns when this trails the installed plugin; refresh with /adr-new (it re-seeds a stale doc set). Keep this line on re-seed. -->
