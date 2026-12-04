@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import Ajv2020 from 'ajv/dist/2020.js';
 import Ajv from 'ajv';
 import { assertVersions } from './lib/version.mjs';
+import { supportedContractVersion } from '../plugins/encbird/src/contract-version.ts';
 
 const root = new URL('../', import.meta.url);
 const version = await assertVersions(root);
@@ -44,7 +45,7 @@ assert.equal((await json('.agents/plugins/marketplace.json', root)).plugins[0].s
 assert.equal((await json('.claude-plugin/marketplace.json', root)).plugins[0].source, './plugins/encbird');
 const contract = await json('contracts/tools.json');
 assert.equal(contract.status, 'backend-aligned');
-assert.equal(contract.contractVersion, '0.3.0');
+assert.equal(contract.contractVersion, supportedContractVersion);
 const canonicalRaw = await readFile(new URL('contracts/openapi.json', plugin));
 const canonical = JSON.parse(canonicalRaw);
 assert.equal(canonical.openapi, '3.1.0');

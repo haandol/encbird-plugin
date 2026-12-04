@@ -2,8 +2,8 @@
   "bun": ">=1.4.2",
   "builtWithBun": "1.4.2",
   "contractsSha256": "f8987720b75766e22d0343f28822a37440813b5dc94b110cd4e01558eaa2136e",
-  "bundleSha256": "55c63350f0e860e97782058b0a90fa41b37cbae7028ee57e119ab743995d11e9",
-  "cliSha256": "4c00cb9d1b6f81be32a914649d2b38db30389c87060ea6fb2f9203320bb7950d",
+  "bundleSha256": "ef5431c531a72b3c81548015275e674f0f64b77e14bf575a638667429215742b",
+  "cliSha256": "ddc904189360a70d67c8f2ef0896b67c20a31013e03cfe54be32a9c60c8f726e",
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "ajv": "8.20.0",
@@ -229,6 +229,7 @@
     "src/cli.ts",
     "src/config.ts",
     "src/connection.ts",
+    "src/contract-version.ts",
     "src/errors.ts",
     "src/http.ts",
     "src/index.ts",

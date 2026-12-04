@@ -6,6 +6,7 @@ import type { Auth } from './auth.js';
 import { filterExternalInput } from './privacy.js';
 import { validateCandidateEvidence } from './candidates.js';
 import { toolError } from './api-errors.js';
+import { supportedContractVersion } from './contract-version.js';
 
 const routes: Record<string, { method: 'GET' | 'POST'; path: string; query?: string[]; pathArguments?: Record<string, string> }> = {
   encbird_get_context: { method: 'GET', path: '/context' },
@@ -46,7 +47,7 @@ export class LearningTools {
     }
     this.tools = contract.status === 'backend-aligned' ? contract.tools : [];
     this.routes = contract.routes ?? {};
-    if (contract.status === 'backend-aligned' && (contract.contractVersion !== '0.3.0' || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
+    if (contract.status === 'backend-aligned' && (contract.contractVersion !== supportedContractVersion || names.size !== Object.keys(routes).length || Object.keys(this.routes).length !== names.size)) {
       throw new SafeError('INVALID_CONTRACT', 'The bundled learning contract is incomplete or incompatible. Ask the local operator to reinstall a compatible plugin before retrying; do not patch the contract manually.');
     }
     for (const tool of this.tools) {
