@@ -12,6 +12,10 @@ Source files are shared with the host. Each container uses separate volumes for 
 
 Use the Dev Container for builds and mock API tests. Run real browser sign-in on a supported desktop environment. Inside the container, `localhost` refers to the container itself; the current configuration does not connect login callbacks from the host browser.
 
+## Consumer integration
+
+A consumer may pin this repository as a submodule for integration checks. The pin records a commit SHA, not a moving branch or tag. Make the referenced public commit available before the consumer pushes its updated submodule pointer, prefer a verified release commit, and reverify the final SHA when a merge changes it. Updating a consumer pin does not authorize any push or release of this repository.
+
 ## Builds and tests
 
 Run these commands from the repository root in the container terminal. Skip `bun install` if container creation has already installed the dependencies. The build refuses a Bun version other than `.bun-version`, so the regenerated bundle stays byte-identical.
