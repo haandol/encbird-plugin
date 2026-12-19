@@ -26,7 +26,7 @@ const routes: Record<string, { method: 'GET' | 'POST'; path: string; query?: str
   encbird_get_brief_pack: { method: 'GET', path: '/brief-packs/{id}', pathArguments: { id: 'briefPackId' } },
 };
 export const localTools: Tool[] = [
-  { name: 'encbird_connect', description: 'Start EncBird browser sign-in or check its progress. Never supply tokens. Call again after completing browser sign-in.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
+  { name: 'encbird_connect', description: 'Start EncBird browser sign-in or check its progress. Before starting a new sign-in, tell the learner that connecting makes their display name, CEFR level, saved expressions, review quizzes, EncBird-generated suggestions and scenarios, their brief packs and learning-candidate status available, and that sign-in requests both learning.read and learning.write permissions; start only after they agree. Never supply tokens. Call again after completing browser sign-in.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
   { name: 'encbird_disconnect', description: 'Disable local learning access, revoke the EncBird connection and provider refresh token, or retry pending cleanup.', inputSchema: { type: 'object', properties: {}, additionalProperties: false } },
 ];
 type Route = { method: 'GET' | 'POST'; path: string; query: string[]; pathArguments: Record<string, string> };

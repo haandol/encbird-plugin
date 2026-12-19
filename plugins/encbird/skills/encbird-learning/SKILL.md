@@ -27,6 +27,8 @@ Follow [Privacy and evidence](references/privacy.md) before sending learner text
 
 ## Use account tools deliberately
 
+Before starting a new sign-in, tell the learner which EncBird data become available and that sign-in requests both `learning.read` and `learning.write`, as [Server access](references/server-access.md#connection-and-credentials) describes, and start it only after they agree.
+
 Keep using the already-connected access path. When the host's MCP connection is available, prefer its installed tools for interactive learning and small reads. The bundled runner described in Server access is a deliberate alternative for shell workflows, such as a predetermined read plan, or when host MCP tools are unavailable; shell availability alone is not a reason to switch.
 
 Both routes use the same remote MCP endpoint, client validation and request controls, but have separate sign-ins by default. Preserve per-host credential isolation; never automatically share or migrate credentials to change paths. The runtime handles connection setup and token refresh; a server transport change does not require a different learning workflow. Do not build ad hoc HTTP clients, extract credentials, or alternate profiles to evade a pause.

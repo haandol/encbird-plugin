@@ -4,6 +4,14 @@ Choose `scripts/encbird.mjs` from this skill only as the skill's access rule des
 
 ## Connection and credentials
 
+Before the call that starts a new sign-in, tell the learner in their language what connecting allows, then wait for their agreement:
+
+- Data that become available: their display name and CEFR level, saved expressions and their details, selected review quizzes, EncBird-generated suggested expressions and FreeChat scenarios, their own brief packs, and the processing status of learning candidates they submit.
+- Permissions requested: sign-in always asks for both `learning.read` (read the data above and preview costs) and `learning.write` (register expressions, save review results, close registered suggestions, submit learning candidates and request brief packs).
+- Granting `learning.write` does not approve any cost or save; each write still follows its workflow's approval and learner-input rules.
+
+If the learner declines, do not start sign-in. The notice is not repeated when checking a sign-in that has already started. A cancelled or denied sign-in is not a connection.
+
 For MCP, `encbird_connect` starts browser sign-in and returns `authentication_pending`. Ask the learner to finish signing in, then call connect once to check for `connected`. Never request or read a token, callback URL, authorization code, or credential file.
 
 `CONNECTION_INACTIVE` requires a new connection after cleanup. On `OAUTH_INVALID_GRANT` or `reauthenticationRequired`, have the learner sign in to the same account. Cancelled or wrong-account sign-in does not complete recovery. Use the tool's returned next step for incomplete cleanup and report complete revocation only after `disconnected`. Do not delete pending credential records. Recovery does not log the learner out of other applications.
