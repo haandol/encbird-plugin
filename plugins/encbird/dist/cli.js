@@ -20693,7 +20693,7 @@ class StreamableHTTPClientTransport {
 // package.json
 var package_default = {
   name: "encbird-learning-plugin",
-  version: "0.3.0",
+  version: "0.3.1",
   private: true,
   license: "Apache-2.0",
   author: "EncBird",
